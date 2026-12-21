@@ -7,7 +7,7 @@ import android.view.View;
 final class Glyph extends View {
     enum Type { LEAF, HISTORY, BELL, GEAR, GRID, TIME, SHIELD, EDIT, RIGHT, LEFT, SUN, CALENDAR,
         PAUSE, PLAY, RESET, CLOSE, MORE, CHECK, INFO, SWIPE, SIGNAL, BULB, BACK, LOCK,
-        CIRCLE, SELECTED, FOCUS, SEARCH, BOLT, BOOK, ERASE, POWER, KEY }
+        CIRCLE, SELECTED, FOCUS, SEARCH, BOLT, BOOK, ERASE, POWER, KEY, LANGUAGE, PHONE }
     private final Type type;
     private final int ink;
     Glyph(Context context,Type type,int color) {
@@ -24,6 +24,10 @@ final class Glyph extends View {
         c.scale(scale,scale);
         Path v=new Path();
         switch(type) {
+            case LANGUAGE:
+                c.drawCircle(12,12,9,p);c.drawOval(8,3,16,21,p);c.drawLine(3,12,21,12,p);break;
+            case PHONE:
+                c.drawRoundRect(5,2,19,22,3,3,p);c.drawLine(10,18.5f,14,18.5f,p);break;
             case FOCUS:
                 for(int i=0;i<4;i++){
                     Path corner=new Path();corner.moveTo(3,8);corner.lineTo(3,6.5f);

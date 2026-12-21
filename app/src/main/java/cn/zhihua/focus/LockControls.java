@@ -71,68 +71,68 @@ final class LockControls {
     }
     void tick() {
         if(summary!=null && summary.dialog.isShowing() && timeLeft!=null) {
-            if(!lock.timed()) {summary.dismiss();ui.toast("定时结束，已恢复原设置");}
-            else timeLeft.setText("剩余  "+FocusWindow.clock(lock.remaining()));
+            if(!lock.timed()) {summary.dismiss();ui.toast(ui.getString(R.string.timer_done));}
+            else timeLeft.setText(ui.getString(R.string.left,FocusWindow.clock(lock.remaining())));
         }
     }
     String status() {
-        if(lock.timed()) return "定时中";
-        if(lock.hasPin()) return "密码已开启";
-        if(hidden()) return "防误划已开";
-        return "密码与定时";
+        if(lock.timed()) return ui.getString(R.string.timer_running);
+        if(lock.hasPin()) return ui.getString(R.string.pin_on);
+        if(hidden()) return ui.getString(R.string.hidden);
+        return ui.getString(R.string.pin_timer);
     }
     void open() {
         boolean timed=lock.timed();
-        summary=ui.new Sheet("专注锁");
+        summary=ui.new Sheet(ui.getString(R.string.focus_lock));
         LinearLayout box=summary.body;
         timeLeft=null;
         if(timed) {
-            timeLeft=ui.text("剩余  "+FocusWindow.clock(lock.remaining()),26,PRIMARY,true);
+            timeLeft=ui.text(ui.getString(R.string.left,FocusWindow.clock(lock.remaining())),26,PRIMARY,true);
             timeLeft.setGravity(Gravity.CENTER);timeLeft.setBackground(ui.pill(PALE,17));
             ui.pad(timeLeft,6,15);ui.attach(box,timeLeft,16);
-            hint(box,"到时恢复原设置。密码不能提前解除定时，聊天和其他未拦截的功能照常可用。");
+            hint(box,ui.getString(R.string.timer_note));
         } else {
-            hint(box,"用密码保护拦截设置，或选一段不能提前结束的专注时间。");
+            hint(box,ui.getString(R.string.focus_note));
         }
         LinearLayout options=ui.box(false);options.setBackground(ui.pill(BG,18));
         ui.attach(box,options,15);
-        ui.option(options,KEY,"密码保护",lock.hasPin()?"已开启":"设置",v->{
+        ui.option(options,KEY,ui.getString(R.string.pin),lock.hasPin()?ui.getString(R.string.on):ui.getString(R.string.set),v->{
             summary.dismiss();
             if(!unlocked()) return;
             if(lock.hasPin()) managePin();
             else pinDialog(null,null);
         });
-        ui.option(options,TIME,"强制定时",timed?"已锁定":"选择时长",v->{
+        ui.option(options,TIME,ui.getString(R.string.timer),timed?ui.getString(R.string.locked):ui.getString(R.string.choose_duration),v->{
             if(!unlocked()) return;
             summary.dismiss();
             if(!ready()) return;
             request(this::chooseTime);
         });
-        ui.option(options,SWIPE,"防误划",hidden()?"已开启":"未开启",v->{
+        ui.option(options,SWIPE,ui.getString(R.string.hide_card),hidden()?ui.getString(R.string.on):ui.getString(R.string.off),v->{
             summary.dismiss();
             if(hidden()) request(this::changeCard); else changeCard();
         });
-        hint(box,"防误划会移除最近任务里的止滑卡片，保留桌面图标。系统强行停止或关闭无障碍服务仍会中断拦截。");
+        hint(box,ui.getString(R.string.hide_note));
         summary.show();
     }
     private void changeCard() {
         boolean omit=!hidden();
-        new AlertDialog.Builder(ui).setTitle(omit?"开启防误划？":"恢复最近任务卡片？")
-            .setMessage(omit?"离开时会关闭止滑界面并移除卡片。请先保存文案，之后从桌面图标打开。可在这里关闭防误划。系统仍可停止后台进程。":"止滑将重新显示在最近任务中。")
-            .setNegativeButton("取消",null).setPositiveButton(omit?"开启":"恢复",(d,i)->{
+        new AlertDialog.Builder(ui).setTitle(omit?ui.getString(R.string.hide_question):ui.getString(R.string.show_question))
+            .setMessage(omit?ui.getString(R.string.hide_body):ui.getString(R.string.show_body))
+            .setNegativeButton(ui.getString(R.string.cancel),null).setPositiveButton(omit?ui.getString(R.string.turn_on):ui.getString(R.string.restore),(d,i)->{
                 lock.local.edit().putBoolean(EXCLUDE,omit).apply();
                 applyHidden(omit);
-                ui.render();ui.toast(omit?"防误划已开启":"防误划已关闭");
+                ui.render();ui.toast(omit?ui.getString(R.string.hide_success):ui.getString(R.string.show_success));
             }).show();
     }
     private boolean ready() {
         if(Policy.enabled(ui.prefs) && ui.serviceReady()) return true;
-        ui.toast("请先开启拦截并连接无障碍服务");return false;
+        ui.toast(ui.getString(R.string.enable_first));return false;
     }
     private boolean unlocked() {
         long left=lock.remaining();
         if(left==0) return true;
-        ui.toast("定时中，还剩 "+FocusWindow.clock(left));return false;
+        ui.toast(ui.getString(R.string.locked_for,FocusWindow.clock(left)));return false;
     }
     void request(Runnable allowed) {
         if(!unlocked()) return;
@@ -141,15 +141,15 @@ final class LockControls {
         else pinDialog(proof,allowed);
     }
     private void managePin() {
-        new AlertDialog.Builder(ui).setTitle("密码保护")
-            .setItems(new String[]{"修改密码","关闭密码保护"},(dialog,index)->{
+        new AlertDialog.Builder(ui).setTitle(ui.getString(R.string.pin))
+            .setItems(new String[]{ui.getString(R.string.change_pin),ui.getString(R.string.remove_pin)},(dialog,index)->{
                 String proof=lock.proof();
                 request(()->{
                     if(index==0) pinDialog(proof,null);
-                    else if(lock.replacePin(proof,null)) {ui.render();ui.toast("密码保护已关闭");}
-                    else ui.toast("未能修改密码保护");
+                    else if(lock.replacePin(proof,null)) {ui.render();ui.toast(ui.getString(R.string.pin_removed));}
+                    else ui.toast(ui.getString(R.string.pin_change_failed));
                 });
-            }).setNegativeButton("取消",null).show();
+            }).setNegativeButton(ui.getString(R.string.cancel),null).show();
     }
     private EditText number(String label,boolean secret) {
         EditText input=new EditText(ui);
@@ -175,16 +175,16 @@ final class LockControls {
     private boolean waiting() {
         long value=lock.waitMillis();
         if(value==0) return false;
-        ui.toast("尝试次数过多，请等 "+((value+999)/1000)+" 秒");return true;
+        ui.toast(ui.getString(R.string.too_many,(value+999)/1000));return true;
     }
     // A null callback means setup. No password text is put into a Bundle or log.
     private void pinDialog(String expected,Runnable allowed) {
         boolean setup=allowed==null;
         if(!setup && waiting()) return;
         LinearLayout fields=body();
-        ui.attach(fields,ui.text(setup?(expected==null?"设置专注密码":"设置新密码"):"输入专注密码",19,INK,true),0);
-        if(setup) hint(fields,"设置 6 到 12 位数字。暂停和更改拦截设置时都要验证。请记好密码，止滑无法找回。");
-        EditText first=number(setup?"输入新密码":"输入密码",true),second=number("再次输入新密码",true);
+        ui.attach(fields,ui.text(setup?(expected==null?ui.getString(R.string.set_pin):ui.getString(R.string.new_pin)):ui.getString(R.string.verify_pin),19,INK,true),0);
+        if(setup) hint(fields,ui.getString(R.string.pin_note));
+        EditText first=number(setup?ui.getString(R.string.enter_new_pin):ui.getString(R.string.enter_pin),true),second=number(ui.getString(R.string.repeat_pin),true);
         ui.attach(fields,first,14);
         if(setup) {
             ui.attach(fields,second,10);
@@ -192,7 +192,7 @@ final class LockControls {
         }
         TextView error=ui.text("",13,NEGATIVE,false);ui.attach(fields,error,8);
         AlertDialog dialog=new AlertDialog.Builder(ui).setView(scroll(fields))
-                .setNegativeButton("取消",null).setPositiveButton(setup?"保存密码":"验证",null).create();
+                .setNegativeButton(ui.getString(R.string.cancel),null).setPositiveButton(setup?ui.getString(R.string.save_pin):ui.getString(R.string.verify),null).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setOnDismissListener(d->{first.getText().clear();second.getText().clear();});
         dialog.show();
@@ -204,11 +204,11 @@ final class LockControls {
             Arrays.fill(again,'\0');
             if(!valid || setup && !same) {
                 Arrays.fill(input,'\0');
-                error.setText(!valid?"请输入 6 到 12 位数字":"两次输入不一致");
+                error.setText(!valid?ui.getString(R.string.pin_length):ui.getString(R.string.pin_mismatch));
                 if(!valid) first.requestFocus();else {second.getText().clear();second.requestFocus();}
                 return;
             }
-            ok.setEnabled(false);first.setEnabled(false);second.setEnabled(false);error.setText("处理中…");
+            ok.setEnabled(false);first.setEnabled(false);second.setEnabled(false);error.setText(ui.getString(R.string.working));
             FocusLock.crypto.execute(()->{
                 String created=null;
                 boolean match=false,failed=false;
@@ -223,17 +223,17 @@ final class LockControls {
                     if(!setup && !unavailable) lock.recordAttempt(validPin);
                     if(!dialog.isShowing() || ui.isDestroyed() || ui.isFinishing()) return;
                     if(!unlocked() || !java.util.Objects.equals(expected,lock.proof())) {dialog.dismiss();return;}
-                    if(unavailable) {dialog.dismiss();ui.toast("暂时无法验证，请稍后再试");return;}
+                    if(unavailable) {dialog.dismiss();ui.toast(ui.getString(R.string.pin_error));return;}
                     if(setup) {
                         dialog.dismiss();
-                        if(lock.replacePin(expected,proof)) {ui.render();ui.toast("专注密码已保存");}
-                        else ui.toast("密码保存失败");
+                        if(lock.replacePin(expected,proof)) {ui.render();ui.toast(ui.getString(R.string.pin_saved));}
+                        else ui.toast(ui.getString(R.string.pin_failed));
                     } else if(validPin) {
                         dialog.dismiss();allowed.run();
                     } else if(waiting()) dialog.dismiss();
                     else {
                         ok.setEnabled(true);first.setEnabled(true);first.getText().clear();first.requestFocus();
-                        error.setText("密码不正确，请再试一次");
+                        error.setText(ui.getString(R.string.pin_wrong));
                     }
                 });
             });
@@ -247,43 +247,43 @@ final class LockControls {
 
     private void chooseTime() {
         if(!ready()) return;
-        Dashboard.Sheet sheet=ui.new Sheet("强制定时");
+        Dashboard.Sheet sheet=ui.new Sheet(ui.getString(R.string.timer));
         LinearLayout box=sheet.body;
-        hint(box,"选择时长，或输入 1 到 1440 分钟。");
-        EditText minutes=number("分钟",false);minutes.setText("25");minutes.setSelectAllOnFocus(true);
+        hint(box,ui.getString(R.string.choose_minutes));
+        EditText minutes=number(ui.getString(R.string.minutes),false);minutes.setText("25");minutes.setSelectAllOnFocus(true);
         LinearLayout choices=ui.box(true);
         for(int n:new int[]{15,25,45,60}) {
             if(choices.getChildCount()!=0) ui.space(choices,6);
-            TextView preset=ui.button(n+" 分",PRIMARY,PALE,v->{
+            TextView preset=ui.button(ui.getString(R.string.min_short,n),PRIMARY,PALE,v->{
                 minutes.setText(String.valueOf(n));minutes.setSelection(minutes.length());
             });
             preset.setTextSize(13);ui.pad(preset,2,6);ui.flex(choices,preset);
         }
         ui.attach(box,choices,12);
         LinearLayout row=ui.box(true);ui.flex(row,minutes);ui.space(row,12);
-        row.addView(ui.text("分钟",15,INK,true));ui.attach(box,row,12);
+        row.addView(ui.text(ui.getString(R.string.minutes),15,INK,true));ui.attach(box,row,12);
         hint(box,during());
-        ui.attach(box,ui.button("下一步",MILK,BRAND,v->{
+        ui.attach(box,ui.button(ui.getString(R.string.next),MILK,BRAND,v->{
             int n;
             try {n=Integer.parseInt(minutes.getText().toString());}
             catch(NumberFormatException e){n=0;}
-            if(n<1 || n>FocusWindow.MAX_MINUTES) {minutes.setError("请输入 1 到 1440 分钟");return;}
+            if(n<1 || n>FocusWindow.MAX_MINUTES) {minutes.setError(ui.getString(R.string.min_error));return;}
             sheet.dismiss();confirmTime(n);
         }),18);
         sheet.show();
     }
     private String during() {
         int choice=ui.prefs.getInt(Policy.ACTION,Policy.BACK);
-        if(choice==Policy.WARN) return "定时期间临时使用「自动返回」，到时恢复「只提醒」。";
-        return "定时期间保持「"+Policy.ACTIONS[choice]+"」，到时仅解除定时限制，拦截继续运行。";
+        if(choice==Policy.WARN) return ui.getString(R.string.timer_warn);
+        return ui.getString(R.string.timer_keep,Policy.action(ui,choice));
     }
     private void confirmTime(int minutes) {
-        new AlertDialog.Builder(ui).setTitle("锁定拦截 "+minutes+" 分钟？")
-            .setMessage(during()+"\n\n这段时间内无法在止滑中暂停、更改拦截设置或提前结束，即使有密码也一样。系统关闭无障碍服务后会中断拦截。")
-            .setNegativeButton("取消",null).setPositiveButton("开始定时",(d,i)->{
+        new AlertDialog.Builder(ui).setTitle(ui.getString(R.string.timer_question,minutes))
+            .setMessage(during()+"\n\n"+ui.getString(R.string.timer_confirm))
+            .setNegativeButton(ui.getString(R.string.cancel),null).setPositiveButton(ui.getString(R.string.start_timer),(d,i)->{
                 if(!ready()) return;
-                if(lock.begin(minutes)) {ui.render();ui.toast("强制定时已开始");}
-                else ui.toast("未能启动定时，请检查服务和剩余时间");
+                if(lock.begin(minutes)) {ui.render();ui.toast(ui.getString(R.string.timer_started));}
+                else ui.toast(ui.getString(R.string.timer_failed));
             }).show();
     }
 }

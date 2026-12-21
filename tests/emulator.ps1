@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory=$true)][ValidatePattern('^emulator-\d+$')][string]$Serial,
     [int]$Port=5037,
-    [string]$Adb='adb.exe'
+    [string]$Adb='adb.exe',
+    [switch]$English
 )
 # Only for a disposable 720x1520 emulator with both APKs installed.
 $ErrorActionPreference='Stop'
@@ -10,18 +11,19 @@ function Invoke-ZhiAdb { & $Adb -P $Port -s $Serial @args }
 # Android prints an override after the physical size when wm size is in use.
 $displaySize=Invoke-ZhiAdb shell wm size | Where-Object { $_ -match '\d+x\d+' } | Select-Object -Last 1
 if ("$displaySize" -notmatch '\b720x1520\s*$') { throw 'Expected 720x1520' }
+if ((Invoke-ZhiAdb shell getprop ro.kernel.qemu) -ne '1') {throw 'Test emulator required'}
 if ((Invoke-ZhiAdb shell settings get secure enabled_accessibility_services) -notmatch 'cn\.zhihua\.focus') {
     throw 'Enable the service on your test emulator first.'
 }
 if (!(Invoke-ZhiAdb shell pm path cn.zhihua.sample)) { throw 'Install the sample first.' }
 Invoke-ZhiAdb shell am start -W -n cn.zhihua.focus/.MainActivity
 function Get-ZhiActivity {
-    $line=Invoke-ZhiAdb shell dumpsys activity activities | Select-String 'topResumedActivity' | Select-Object -First 1
+    $line=Invoke-ZhiAdb shell dumpsys activity activities | Select-String 'topResumedActivity|mResumedActivity' | Select-Object -First 1
     return "$line"
 }
 function Start-ZhiScenario([String]$name) {
     Invoke-ZhiAdb shell am force-stop cn.zhihua.sample
-    Invoke-ZhiAdb shell am start -W -n cn.zhihua.sample/.Sample --es case $name | Out-Null
+    Invoke-ZhiAdb shell am start -W -n cn.zhihua.sample/.Sample --es case $name --ez english ($English.IsPresent.ToString().ToLowerInvariant()) | Out-Null
 }
 function Test-ZhiScenario([string]$name,[bool]$expectSample,[int]$delay=1700) {
     Start-Sleep -Milliseconds $delay

@@ -27,6 +27,7 @@ final class HistoryPage {
     HistoryPage(MainActivity activity) {
         ui=activity;date=ui.date;today=ui.today;monthly=ui.monthly;kind=ui.metric;
         total=totals(date);
+        metrics=ui.getResources().getStringArray(R.array.metrics);
     }
     private RecordBook.Totals totals(LocalDate day) {
         return monthly?ui.book.month(day):ui.book.day(day);
@@ -52,20 +53,25 @@ final class HistoryPage {
     private float sp(float f) {
         return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,f,ui.getResources().getDisplayMetrics());
     }
+    private String metric(int i) {return metrics[i];}
+    private final String[] metrics;
     private String dateLabel(LocalDate d) {
+        if(ui.english()) return d.format(java.time.format.DateTimeFormatter.ofPattern(
+                monthly?"MMM yyyy":"MMM d, yyyy",Locale.ENGLISH));
         return d.getYear()+"年"+d.getMonthValue()+"月"+(monthly?"":d.getDayOfMonth()+"日");
     }
     private String range() {
+        if(monthly && ui.english()) return (date.getMonthValue()<=6?"Jan–Jun ":"Jul–Dec ")+date.getYear();
         if(monthly) return date.getYear()+" 年"+(date.getMonthValue()<=6?"上半年":"下半年");
         LocalDate from=RecordBook.firstBar(date,false),to=from.plusDays(6);
         return String.format(Locale.ROOT,"%02d/%02d – %02d/%02d",
                 from.getMonthValue(),from.getDayOfMonth(),to.getMonthValue(),to.getDayOfMonth());
     }
     void show() {
-        LinearLayout header=ui.header("专注记录",false);
-        if(!same(date,today)) ui.link(header,monthly?"回到本月":"回到今天",v->select(today));
-        ui.space(header,8);ui.control(header,INFO,"统计说明与隐私",true,v->ui.privacy());
-        ui.attach(ui.stack,ui.segment(new String[]{"按日","按月"},monthly?1:0,i->{
+        LinearLayout header=ui.header(ui.getString(R.string.history),false);
+        if(!same(date,today)) ui.link(header,monthly?ui.getString(R.string.this_month):ui.getString(R.string.today),v->select(today));
+        ui.space(header,8);ui.control(header,INFO,ui.getString(R.string.privacy),true,v->ui.privacy());
+        ui.attach(ui.stack,ui.segment(new String[]{ui.getString(R.string.daily),ui.getString(R.string.monthly)},monthly?1:0,i->{
             if((i==1)==monthly) return;
             ui.monthly=i==1;
             if(!ui.monthly && YearMonth.from(date).equals(YearMonth.from(today))) ui.date=today;
@@ -78,7 +84,7 @@ final class HistoryPage {
         metrics(panel);
         if(!ui.validData()) return;
         LinearLayout title=ui.box(true);ui.pad(title,5,0);
-        ui.flex(title,ui.text(RecordBook.LABELS[kind]+"趋势",15,ui.INK,true));
+        ui.flex(title,ui.text(ui.getString(R.string.trend,metric(kind)),15,ui.INK,true));
         title.addView(ui.text(range(),12,ui.MUTED,false));
         ui.attach(panel,title,18);
         ui.attach(panel,new Trend(),10);
@@ -86,14 +92,14 @@ final class HistoryPage {
             LinearLayout insight=ui.box(true);ui.pad(insight,12,11);
             insight.setBackground(ui.pill(ui.PALE,13));
             ui.icon(insight,BULB,ui.LINK,19);ui.space(insight,9);
-            ui.flex(insight,ui.text(total.insight(kind),13,ui.INK,false));
+            ui.flex(insight,ui.text(total.insight(kind,ui.english()),13,ui.INK,false));
             ui.attach(panel,insight,10);
         }
         breakdown();
         LinearLayout footer=ui.box(true);
         ui.space(footer,4);ui.icon(footer,LOCK,ui.MUTED,14);ui.space(footer,5);
-        ui.flex(footer,ui.text("记录仅存本机",12,ui.MUTED,false));
-        TextView clear=ui.button("清空记录",ui.MUTED,0,v->ui.clearHistory());
+        ui.flex(footer,ui.text(ui.getString(R.string.data_local),12,ui.MUTED,false));
+        TextView clear=ui.button(ui.getString(R.string.clear),ui.MUTED,0,v->ui.clearHistory());
         clear.setTextSize(12);clear.setTypeface(Typeface.DEFAULT);
         clear.setPadding(dp(12),0,dp(4),0);
         footer.addView(clear);
@@ -101,7 +107,7 @@ final class HistoryPage {
     }
     private void datePickerRow(LinearLayout panel) {
         LinearLayout dates=ui.box(true);
-        ui.control(dates,LEFT,monthly?"上个月":"前一天",!shift(-1).isBefore(FIRST),v->select(shift(-1)));
+        ui.control(dates,LEFT,monthly?ui.getString(R.string.previous_month):ui.getString(R.string.previous_day),!shift(-1).isBefore(FIRST),v->select(shift(-1)));
         LinearLayout calendar=ui.box(true);calendar.setGravity(Gravity.CENTER);
         calendar.setMinimumHeight(dp(46));
         ui.icon(calendar,CALENDAR,ui.LINK,18);ui.space(calendar,7);
@@ -110,18 +116,18 @@ final class HistoryPage {
         value.setAutoSizeTextTypeUniformWithConfiguration(11,16,1,TypedValue.COMPLEX_UNIT_SP);
         calendar.addView(value);
         ui.tappable(calendar,0,14,v->picker());
-        calendar.setContentDescription(dateLabel(date)+"，选择日期");
+        calendar.setContentDescription(dateLabel(date)+ui.getString(R.string.choose_date));
         ui.flex(dates,calendar);
-        ui.control(dates,RIGHT,monthly?"下个月":"后一天",!same(date,today),v->select(shift(1)));
+        ui.control(dates,RIGHT,monthly?ui.getString(R.string.next_month):ui.getString(R.string.next_day),!same(date,today),v->select(shift(1)));
         ui.attach(panel,dates,0);
     }
     private void metrics(LinearLayout panel) {
         LinearLayout metrics=ui.box(true);
-        for(int i=0;i<RecordBook.LABELS.length;i++) {
+        for(int i=0;i<this.metrics.length;i++) {
             final int index=i;
             boolean selected=i==kind;
             LinearLayout cell=ui.box(false);cell.setGravity(Gravity.CENTER);ui.pad(cell,3,10);
-            String label=RecordBook.LABELS[i];
+            String label=metric(i);
             String value=ui.validData()?Integer.toString(total.counts[i]):"—";
             TextView caption=ui.text(label,13,selected?Color.WHITE:ui.MUTED,selected);
             caption.setGravity(Gravity.CENTER);ui.attach(cell,caption,0);
@@ -136,7 +142,7 @@ final class HistoryPage {
                 surface.setCornerRadius(dp(16));
                 cell.setBackground(surface);
             }
-            cell.setSelected(selected);cell.setContentDescription(label+"，"+value+"次");
+            cell.setSelected(selected);cell.setContentDescription(ui.getString(R.string.metric_count,label,value));
             ui.flex(metrics,cell);
         }
         ui.attach(panel,metrics,6);
@@ -163,11 +169,12 @@ final class HistoryPage {
                 boolean future=day.isAfter(today);
                 int n=totals(day).counts[kind];
                 peak=Math.max(peak,n);counts[i]=n;
-                labels[i]=monthly?day.getMonthValue()+"月":"周"+"一二三四五六日".charAt(i);
+                labels[i]=ui.english()?day.format(java.time.format.DateTimeFormatter.ofPattern(monthly?"MMM":"EEE",Locale.ENGLISH))
+                        :monthly?day.getMonthValue()+"月":"周"+"一二三四五六日".charAt(i);
                 View target=new View(ui);
                 if(!future) {
                     ui.tappable(target,0,10,v->select(day));
-                    target.setContentDescription(dateLabel(day)+"，"+RecordBook.LABELS[kind]+n+"次");
+                    target.setContentDescription(dateLabel(day)+" · "+ui.getString(R.string.metric_count,metric(kind),String.valueOf(n)));
                     target.setSelected(same(day,date));
                 } else target.setEnabled(false);
                 addView(target,new LinearLayout.LayoutParams(0,MATCH_PARENT,1));
@@ -243,16 +250,16 @@ final class HistoryPage {
 
     private void breakdown() {
         List<String> apps=total.sorted(kind);
-        LinearLayout heading=ui.section("应用分布",15);
-        heading.addView(ui.text(apps.size()+" 个应用",13,ui.MUTED,false));
+        LinearLayout heading=ui.section(ui.getString(R.string.apps_breakdown),15);
+        heading.addView(ui.text(ui.appsCount(apps.size()),13,ui.MUTED,false));
         LinearLayout panel=ui.card(7);
         if(apps.isEmpty()) {
             LinearLayout empty=ui.box(true);ui.pad(empty,14,21);
             empty.addView(new Sail(),dp(70),dp(56));ui.space(empty,13);
             LinearLayout words=ui.box(false);
-            String when=same(date,today)?(monthly?"本月":"今天"):(monthly?"该月":"当天");
-            ui.attach(words,ui.text(when+"暂无"+RecordBook.LABELS[kind]+"记录",14,ui.INK,true),0);
-            ui.attach(words,ui.text("有记录后，按触发次数排列应用",12,ui.MUTED,false),5);
+            String when=same(date,today)?(monthly?ui.getString(R.string.current_month):ui.getString(R.string.current_day)):(monthly?ui.getString(R.string.selected_month):ui.getString(R.string.selected_day));
+            ui.attach(words,ui.text(ui.getString(R.string.no_activity,when,ui.english()?metric(kind).toLowerCase(Locale.ROOT):metric(kind)),14,ui.INK,true),0);
+            ui.attach(words,ui.text(ui.getString(R.string.app_order),12,ui.MUTED,false),5);
             ui.flex(empty,words);
             ui.attach(panel,empty,0);
             return;
@@ -280,7 +287,7 @@ final class HistoryPage {
             name.setMaxLines(1);name.setEllipsize(TextUtils.TruncateAt.END);
             ui.flex(caption,name);ui.space(caption,6);
             caption.addView(ui.text(share,12,ui.MUTED,false));ui.space(caption,10);
-            caption.addView(ui.text(count+" 次",14,ui.INK,true));
+            caption.addView(ui.text(ui.english()?String.valueOf(count):count+" 次",14,ui.INK,true));
             ui.attach(data,caption,0);
             LinearLayout track=ui.box(true);track.setWeightSum(all);
             track.setBackground(ui.pill(ui.SOFT,4));View fill=new View(ui);

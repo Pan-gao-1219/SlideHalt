@@ -101,7 +101,49 @@ public final class RuleTests {
         check(!PinProof.matches("00283715".toCharArray(),proof),"wrong PIN");
         check(!PinProof.matches(sample,"invalid") && !PinProof.matches(sample,null),"invalid stored PIN");
     }
+    static void compatibilityChecks() {
+        String[][] brands={{"Redmi","XIAOMI"},{"POCO","XIAOMI"},{"OPPO","OPPO"},{"OnePlus","OPPO"},
+                {"realme","OPPO"},{"ViVo","VIVO"},{"iQOO","VIVO"},{" HONOR ","HONOR"},
+                {"HUAWEI","HUAWEI"},{"Samsung","SAMSUNG"},{"Google","PIXEL"},{"Unknown","GENERIC"}};
+        for(String[] row:brands) check(DeviceProfile.identify(row[0],"other").name().equals(row[1]),"setup "+row[0]);
+        check(DeviceProfile.identify("honor","Huawei")==DeviceProfile.HONOR,"brand before manufacturer");
+        check(DeviceProfile.identify(null,"vivo")==DeviceProfile.VIVO,"manufacturer fallback");
+        for(String pkg:new String[]{"com.miui.home","com.oplus.launcher","com.bbk.launcher",
+                "com.hihonor.systemmanager","com.huawei.android.launcher","com.samsung.android.incallui",
+                "com.google.android.apps.nexuslauncher"}) check(DeviceProfile.protectedSystemApp(pkg),"exclude "+pkg);
+        check(!DeviceProfile.protectedSystemApp("com.tencent.mm"),"regular apps selectable");
+        check(ReminderText.expand("{app} {应用} {count} {今日次数}","Test",5).equals("Test Test 5 5"),"mixed-language tokens");
+        check(ReminderText.usesCount("Today #{count}") && ReminderText.usesCount("{今日次数}"),"both counters recognized");
+        FeedRule en=new FeedRule();
+        en.node("ViewPager","",100,92,true);
+        en.label("Short video player",45,70,false);
+        en.label("Like, 4.2K",88,35,true);
+        en.label("67 comments",90,51,true);
+        en.label("Share, button",89,70,true);
+        check(en.decide(false,false,false,false)==ACTION_RAIL,"English actions and count");
+        check(en.decide(false,false,false,true)==NONE,"English practice waits for swipe");
+        check(en.decide(false,true,false,true)==ACTION_RAIL,"English practice after swipe");
+        check(en.englishSignals(false,true,ACTION_RAIL).contains("Side buttons 3"),"English diagnostics");
+        for(String label:new String[]{"Confirm payment","Payment method","Send message","Chat history",
+                "Search results","Course outline","Playback speed","Gallery","Chapters","Photo album"}) {
+            FeedRule page=rail(true,true);page.label(label,13,60,true);
+            check(page.decide(false,true,true,false)==NONE,"protect "+label);
+        }
+        for(String title:new String[]{"Shipping address","Check out","Buy now","Add to cart","Payment successful"}) {
+            FeedRule page=rail(true,true);page.store.label(title,45,90,true);
+            check(page.decide(StoreFeed.TAO,false,true,true,false)==NONE,"protect "+title);
+        }
+        check(StoreFeed.tab("Watch videos") && !StoreFeed.tab("Video courses"),"English video tab");
+        FeedRule ordinary=new FeedRule();
+        ordinary.label("Shorts",50,92,true);
+        ordinary.label("Like",84,50,true);
+        ordinary.label("Comment",84,51,true);
+        ordinary.label("Share",84,52,true);
+        check(ordinary.decide(false,false,false,false)==NONE,"ordinary page with Shorts tab");
+    }
+
     public static void main(String[] args) throws Exception {
+        compatibilityChecks();
         focusChecks();
         historyChecks();
         FeedRule tb=new FeedRule();
@@ -251,6 +293,16 @@ public final class RuleTests {
         check(!m.recent(8200),"stale evidence");
         m.observe(20000,0,-600,1000,true,0,0,5);
         check(!m.repeated(20050),"outside session");
+        PageMotion legacy=new PageMotion();
+        legacy.observePosition(1000,0,800,0,5000,1000,true,1,1,6);
+        check(!legacy.recent(1100),"initial position is not a swipe");
+        legacy.observePosition(2000,0,1800,0,5000,1000,true,1,1,6);
+        check(legacy.recent(2100),"legacy absolute position change");
+        legacy.observePosition(3000,-1,-1,5000,0,1000,true,2,2,6);
+        legacy.observePosition(4000,-1,-1,5000,0,1000,true,3,3,6);
+        check(!legacy.recent(4100),"horizontal-only index changes ignored");
+        legacy.observePosition(5000,-1,-1,0,5000,1000,true,4,4,6);
+        check(legacy.recent(5100),"vertical index without deltas");
         System.out.println(passed+" rule checks passed");
     }
 }

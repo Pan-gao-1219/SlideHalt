@@ -12,6 +12,11 @@ abstract class Screen extends Activity {
     static int BG,INK,PRIMARY,MUTED,SURFACE,PALE,SOFT,FAINT,RULE,LINK,HONEY,AMBER,NEGATIVE;
     static final int BRAND=0xff105445, LIME=0xffdaf895, MILK=0xffffffff;
     static final int MATCH=-1, WRAP=-2;
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(AppLanguage.localized(base));
+    }
+    boolean english() { return AppLanguage.english(this); }
+    String appsCount(int n) { return getResources().getQuantityString(R.plurals.apps,n,n); }
     boolean isNight() {
         return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 ==android.content.res.Configuration.UI_MODE_NIGHT_YES;

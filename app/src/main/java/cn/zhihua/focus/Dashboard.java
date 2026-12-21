@@ -150,7 +150,7 @@ abstract class Dashboard extends Screen {
             View grip=new View(Dashboard.this);grip.setBackground(pill(tone(0xffd2dfd5,0xff425e50),4));
             handle.addView(grip,dp(36),dp(4));attach(body,handle,0);
             LinearLayout heading=box(true);TextView h=text(title,21,INK,true);h.setAccessibilityHeading(true);
-            flex(heading,h);control(heading,CLOSE,"关闭",true,v->dialog.dismiss());
+            flex(heading,h);control(heading,CLOSE,getString(R.string.close),true,v->dialog.dismiss());
             attach(body,heading,11);
             handle.setOnTouchListener(new View.OnTouchListener(){
                 float y;

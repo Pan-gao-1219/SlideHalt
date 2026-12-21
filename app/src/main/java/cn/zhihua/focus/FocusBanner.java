@@ -66,7 +66,7 @@ final class FocusBanner {
             words.addView(secondary);
         }
         void bind(String title,String detail) {
-            heading.setText("止滑  ·  "+title);
+            heading.setText(getContext().getString(R.string.title)+"  ·  "+title);
             secondary.setText(detail);
         }
     }
@@ -77,7 +77,8 @@ final class FocusBanner {
         float unit=context.getResources().getDisplayMetrics().density;
         int width=Math.min(Math.round(374*unit),screenWidth-Math.round(32*unit));
         if(width<=0) {state="no-space";return;}
-        Panel row=new Panel(context) {
+        Context localized=AppLanguage.localized(context);
+        Panel row=new Panel(localized) {
             boolean reported;
             @Override protected void dispatchDraw(Canvas canvas) {
                 super.dispatchDraw(canvas);
@@ -107,7 +108,7 @@ final class FocusBanner {
         } catch(RuntimeException unavailable) {
             hide();
             state="overlay-error";
-            Toast.makeText(context,"止滑 · "+title+"\n"+detail,Toast.LENGTH_LONG).show();
+            Toast.makeText(context,localized.getString(R.string.title)+" · "+title+"\n"+detail,Toast.LENGTH_LONG).show();
         }
     }
 }

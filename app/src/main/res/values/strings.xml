@@ -1,7 +1,4 @@
 <resources>
-    <string name="title">止滑</string>
-    <string name="service_title">止滑 · 短视频拦截</string>
-    <string name="service_description">在你选择的应用中，根据当前页面的控件标签、布局和滚动事件识别短视频流，按你的设置返回、提醒或锁屏。仅在本机按日期、时段、应用和动作统计次数。不截图、不联网、不保存页面内容。可随时关闭并清空记录。</string>
     <style name="AppTheme" parent="NativePage">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">@bool/lightBars</item>

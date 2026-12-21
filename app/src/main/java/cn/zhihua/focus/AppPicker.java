@@ -28,7 +28,7 @@ final class AppPicker extends BaseAdapter {
     AppPicker(MainActivity activity) {
         ui=activity;selected=Policy.apps(ui.prefs);
         PackageManager pm=ui.getPackageManager();
-        for(String[] pair:Policy.PRESETS) labels.put(pair[0],pair[1]);
+        for(String[] pair:Policy.PRESETS) labels.put(pair[0],Policy.name(ui,pair[0]));
         for(ResolveInfo entry:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER),0)) {
             String pkg=entry.activityInfo.packageName;
@@ -40,10 +40,10 @@ final class AppPicker extends BaseAdapter {
             }
         }
         for(String pkg:selected) if(!labels.containsKey(pkg)) labels.put(pkg,pkg);
-        sheet=ui.new Sheet("拦截范围",true);
+        sheet=ui.new Sheet(ui.getString(R.string.scope),true);
         LinearLayout search=ui.box(true);ui.pad(search,14,0);
         search.setBackground(ui.pill(BG,15));ui.icon(search,SEARCH,MUTED,20);ui.space(search,9);
-        query=new EditText(ui);query.setBackground(null);query.setHint("搜索应用");
+        query=new EditText(ui);query.setBackground(null);query.setHint(ui.getString(R.string.search));
         query.setSingleLine();query.setTextSize(15);query.setTextColor(INK);query.setHintTextColor(MUTED);
         query.setMinHeight(ui.dp(46));
         query.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -52,7 +52,7 @@ final class AppPicker extends BaseAdapter {
         filters=ui.box(false);ui.attach(sheet.body,filters,10);
         FrameLayout content=new FrameLayout(ui);
         list=new ListView(ui);list.setDivider(null);list.setDividerHeight(0);
-        TextView empty=ui.text("没有符合条件的应用",14,MUTED,false);empty.setGravity(Gravity.CENTER);
+        TextView empty=ui.text(ui.getString(R.string.no_matches),14,MUTED,false);empty.setGravity(Gravity.CENTER);
         content.addView(list,MATCH,MATCH);content.addView(empty,MATCH,MATCH);list.setEmptyView(empty);
         list.setAdapter(this);
         list.setOnItemClickListener((parent,v,i,id)->{
@@ -62,7 +62,7 @@ final class AppPicker extends BaseAdapter {
         });
         sheet.body.addView(content,new LinearLayout.LayoutParams(MATCH,0,1));
         save=ui.button("",MILK,BRAND,v->{
-            if(selected.isEmpty()) {ui.toast("请至少选择一个应用，或在首页暂停");return;}
+            if(selected.isEmpty()) {ui.toast(ui.getString(R.string.no_apps));return;}
             ui.prefs.edit().putStringSet(Policy.APPS,selected).apply();
             sheet.dismiss();ui.render();
         });
@@ -83,16 +83,17 @@ final class AppPicker extends BaseAdapter {
     void show() {sheet.show();}
     private void refresh(boolean restart) {
         filters.removeAllViews();
-        ui.attach(filters,ui.segment(new String[]{"全部","已安装","已选择"},filter,i->{filter=i;refresh(true);}),0);
+        ui.attach(filters,ui.segment(new String[]{ui.getString(R.string.filter_all),ui.getString(R.string.filter_installed),ui.getString(R.string.filter_selected)},filter,i->{filter=i;refresh(true);}),0);
         String find=query.getText().toString().trim().toLowerCase(Locale.ROOT);
         rows.clear();
         for(String pkg:labels.keySet()) {
             if(filter==1 && !installed.containsKey(pkg) || filter==2 && !selected.contains(pkg)) continue;
-            if(labels.get(pkg).toLowerCase(Locale.ROOT).contains(find) || pkg.toLowerCase(Locale.ROOT).contains(find))
+            if(labels.get(pkg).toLowerCase(Locale.ROOT).contains(find) || pkg.toLowerCase(Locale.ROOT).contains(find)
+                    || Policy.matchesAlias(pkg,find))
                 rows.add(pkg);
         }
         rows.sort(Comparator.comparing(pkg->!installed.containsKey(pkg)));
-        save.setText("保存选择  ·  "+selected.size()+" 个应用");
+        save.setText(ui.getString(R.string.save_apps,ui.appsCount(selected.size())));
         notifyDataSetChanged();
         if(restart) list.setSelection(0);
     }
@@ -125,10 +126,10 @@ final class AppPicker extends BaseAdapter {
         TextView name=ui.text(labels.get(pkg),15,INK,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
         ui.flex(row,name);
         if(!installed.containsKey(pkg)) {
-            TextView preset=ui.text("预设",12,MUTED,false);preset.setBackground(ui.pill(SOFT,8));
+            TextView preset=ui.text(ui.getString(R.string.preset),12,MUTED,false);preset.setBackground(ui.pill(SOFT,8));
             ui.pad(preset,7,3);row.addView(preset);
         }
         ui.space(row,12);ui.icon(row,on?SELECTED:CIRCLE,on?PRIMARY:FAINT,22);
-        row.setContentDescription(labels.get(pkg)+(on?"，已选择":"，未选择"));return row;
+        row.setContentDescription(labels.get(pkg)+(on?ui.getString(R.string.selected):ui.getString(R.string.unselected)));return row;
     }
 }

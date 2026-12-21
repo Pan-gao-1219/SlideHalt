@@ -19,7 +19,7 @@ function Invoke-CheckedTool([string]$Exe) {
 }
 $project = "$PSScriptRoot\app\src\main"
 $packageName = 'cn.zhihua.focus'
-$apkName = 'Zhihua-0.4.2-test.apk'
+$apkName = 'Zhihua-0.5.0-test.apk'
 if ($Fixture) {
     $project = "$PSScriptRoot\test-fixture"
     $packageName = 'cn.zhihua.sample'
@@ -27,7 +27,7 @@ if ($Fixture) {
 }
 $key = "$PSScriptRoot\.local\test.jks"
 $work = Join-Path $env:TEMP ("zhihua-build-" + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Force -Path "$work\classes","$work\dex","$PSScriptRoot\.local","$PSScriptRoot\build" | Out-Null
+New-Item -ItemType Directory -Force -Path "$work\generated","$work\classes","$work\dex","$PSScriptRoot\.local","$PSScriptRoot\build" | Out-Null
 $manifest = (Get-Content -LiteralPath "$project\AndroidManifest.xml" -Encoding UTF8 -Raw).Replace('<manifest ',('<manifest package="' + $packageName + '" '))
 Set-Content -LiteralPath "$work\AndroidManifest.xml" -Encoding UTF8 -Value $manifest
 Push-Location -LiteralPath $work
@@ -38,8 +38,9 @@ try {
         Invoke-CheckedTool "$tools\aapt2.exe" compile --dir res -o resources.zip
         $resources += 'resources.zip'
     }
-    Invoke-CheckedTool "$tools\aapt2.exe" link -o unsigned.apk -I $api --manifest AndroidManifest.xml --min-sdk-version 28 --target-sdk-version 36 --version-code 10 --version-name 0.4.2 @resources
+    Invoke-CheckedTool "$tools\aapt2.exe" link -o unsigned.apk -I $api --manifest AndroidManifest.xml --java generated --min-sdk-version 28 --target-sdk-version 36 --version-code 11 --version-name 0.5.0 @resources
     $sources = @(Get-ChildItem -LiteralPath "$project\java" -File -Recurse -Filter '*.java' | ForEach-Object { $_.FullName })
+    $sources += @(Get-ChildItem -LiteralPath generated -Filter R.java -Recurse -File | ForEach-Object { $_.FullName })
     Invoke-CheckedTool "$Jdk\bin\javac.exe" -encoding UTF-8 --release 17 -classpath $api -d classes @sources
     Invoke-CheckedTool "$Jdk\bin\jar.exe" cf classes.jar -C classes .
     Invoke-CheckedTool "$Jdk\bin\java.exe" -cp "$tools\lib\d8.jar" com.android.tools.r8.D8 --min-api 28 --lib $api --output dex classes.jar

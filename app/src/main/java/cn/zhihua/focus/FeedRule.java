@@ -12,6 +12,11 @@ final class FeedRule {
         "^(?:按钮|未选中|已选中|未|已|取消|点击|双击|[，,·:： ]|[0-9.万千亿+]|条|次|人|个)*+"
         +"(点赞|喜欢|赞|评论|收藏|分享|转发|推荐|like|comment|save|share)s?"
         +"(?:按钮|数|未选中|已选中|[，,·:： 0-9.万千亿kwm+]|条|次|人|个|获赞|点按两次即可激活)*+$");
+    // English labels can include a localized count or a button role. Restrict
+    // the match to the entire compact control, never a caption mentioning likes.
+    private static final Pattern EN_ACTION=Pattern.compile(
+        "^(?:[0-9][0-9.,]*[kmb]? )?(likes?|comments?|replies|saves?|share|bookmark|reply)"
+        +"(?:[ ,:]+(?:[0-9][0-9.,]*[kmb]?|button|selected|not selected)){0,3}$");
     private static final Pattern NUMBER=Pattern.compile("^[0-9][0-9,.]{0,8}[万千亿kwm]?[+]?$");
     private static final int LIKE=1, COMMENTS=2, SAVE=4, SHARE=8;
     private int actions, topY=101, bottomY=-1;
@@ -40,7 +45,7 @@ final class FeedRule {
         }
         if (full && (k.contains("short_video") || k.contains("shortvideo")
                 || k.contains("video_feed") || k.contains("videofeed")
-                || k.contains("reels_viewer") || k.contains("vertical_video"))) {
+                || k.contains("shorts_player") || k.contains("reel_watch") || k.contains("reels_viewer") || k.contains("vertical_video"))) {
             feed = true;
             if (k.contains("pager") || k.contains("recyclerview") && scrollable) shortPager = true;
         }
@@ -51,39 +56,47 @@ final class FeedRule {
         String s = label.toString().trim().toLowerCase(Locale.ROOT);
         if (s.isEmpty()) return;
         if (y<17) {
-            if (s.equals("关注") || s.startsWith("关注，")) headerFollow=true;
-            if (s.equals("推荐") || s.startsWith("推荐，")) headerRecommend=true;
-            if (s.equals("同城") || s.equals("精选") || s.equals("商城") || s.equals("热点")
+            if (s.equals("following") || s.equals("关注") || s.startsWith("关注，")) headerFollow=true;
+            if (s.equals("for you") || s.equals("推荐") || s.startsWith("推荐，")) headerRecommend=true;
+            if (s.equals("nearby") || s.equals("friends") || s.equals("live") || s.equals("同城") || s.equals("精选") || s.equals("商城") || s.equals("热点")
                     || s.equals("直播") || s.equals("团购") || s.equals("朋友")) extraTab=true;
         }
-        if (y>82 && x<36 && s.startsWith("首页")) homeTab=true;
-        if (y>=17 && (s.contains("进入直播间") || s.contains("点击进入直播")
+        if (y>82 && x<36 && (s.equals("home") || s.startsWith("首页"))) homeTab=true;
+        if (y>=17 && (s.equals("watch live") || s.equals("tap to enter live") || s.contains("进入直播间") || s.contains("点击进入直播")
                 || s.contains("点击进直播") || s.equals("直播中") || s.contains("正在直播")
                 || s.contains("进直播间") || s.contains("点击观看直播"))) liveCard=true;
         switch (s) {
+            case "pay now": case "confirm payment": case "payment code": case "payment method":
+            case "checkout": case "payment password": case "send message": case "hold to talk":
+            case "chat info": case "chat history": case "search results": case "contacts":
             case "付款码": case "收付款": case "扫一扫": case "银行卡": case "确认支付":
             case "支付密码": case "发送": case "按住 说话": case "切换到语音输入":
             case "切换到键盘": case "表情": case "通讯录": case "聊天信息":
             case "搜索结果": case "会话": case "文件传输助手": case "朋友圈":
                 sensitive = true; return;
+            case "course outline": case "course content": case "lessons": case "chapters":
+            case "playback speed": case "episodes": case "playlist":
             case "选集": case "课程目录": case "章节": case "倍速播放": case "课时":
             case "播放列表": case "分集": case "自动连播": case "弹幕设置":
                 longForm = true; return;
+            case "photo album": case "save image": case "view original": case "gallery":
             case "图文": case "图片浏览": case "查看原图": case "保存图片": case "相册":
                 image = true; return;
+            case "short video player": case "swipe up for more videos": case "swipe up for next video":
             case "短视频": case "shorts": case "reels": case "上下滑动切换视频":
             case "上滑看下一个": case "滑动查看更多视频": case "短视频播放器":
                 if (y < 22 || y > 65 || s.length() > 5) feed = true;
                 return;
+            case "play video": case "pause video": case "video progress": case "video progress bar":
             case "视频播放": case "播放视频": case "暂停视频": case "视频播放器":
             case "暂停播放": case "视频进度": case "视频进度条": case "video player":
             case "全屏观看":
                 video = true; return;
-            case "推荐": case "精选": case "for you": case "视频号":
+            case "推荐": case "精选": case "for you": case "channels": case "视频号":
                 if (y < 21) recommended = true;
                 if (y < 21 || !s.equals("推荐")) return;
                 break;
-            case "关注": case "关注作者": case "关注按钮": case "follow":
+            case "关注": case "关注作者": case "关注按钮": case "follow": case "following":
                 if (y < 22 || x > 69) follow = true;
                 return;
         }
@@ -93,10 +106,10 @@ final class FeedRule {
             countRows[rows++]=y;
             return;
         }
-        if (!COUNT.matcher(s).matches()) return;
+        if (!COUNT.matcher(s).matches() && !EN_ACTION.matcher(s).matches()) return;
         int a;
-        if (s.contains("评论") || s.contains("comment")) a = COMMENTS;
-        else if (s.contains("收藏") || s.contains("save")) a = SAVE;
+        if (s.contains("评论") || s.contains("comment") || s.contains("repl")) a = COMMENTS;
+        else if (s.contains("收藏") || s.contains("save") || s.contains("bookmark")) a = SAVE;
         else if (s.contains("分享") || s.contains("转发") || s.contains("share")) a = SHARE;
         else a = LIKE;
         topY = Math.min(topY, y);
@@ -140,6 +153,17 @@ final class FeedRule {
         if (repeated && video && pager) return Result.REPEATED;
         return Result.NONE;
     }
+
+    String englishSignals(boolean channel,boolean swipe,Result result) {
+        if(result==Result.STORE_FEED) return "Vertical feed detected";
+        if(store.protectedPage()) return "Product, order or other protected page allowed";
+        if(result==Result.DOUYIN) return "Douyin feed · "+(liveCard?"Live preview":image?"Image post":"Feed layout");
+        if(sensitive || image || longForm) return "Protected page allowed";
+        return "Feed "+yes(channel || feed || shortPager)+"  ·  Player "+yes(video)
+                +"\nFull-screen pager "+yes(pager)+"  ·  Recent swipe "+yes(swipe)
+                +"\nSide buttons "+Integer.bitCount(actions)+"  ·  Counters "+rows;
+    }
+    private static String yes(boolean value) {return value?"yes":"no";}
 
     String signals(boolean channel, boolean swipe, Result result) {
         if(result==Result.STORE_FEED) return "识别到上下滑动的视频流";

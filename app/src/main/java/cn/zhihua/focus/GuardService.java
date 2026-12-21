@@ -21,7 +21,7 @@ import static cn.zhihua.focus.FeedRule.Result;
 @SuppressWarnings("deprecation")
 public final class GuardService extends AccessibilityService {
     static volatile boolean connected;
-    static volatile String signals="";
+    static volatile String signals="",signalsEn="";
     static volatile long signalsTime;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final HandlerThread thread=new HandlerThread("zhihua-rules");
@@ -103,7 +103,7 @@ public final class GuardService extends AccessibilityService {
     private void configure() {
         revision++;
         banner.hide();
-        signals="";
+        signals=signalsEn="";
         lastCheck="none"; lastAction="none"; actionTime=0; signalsTime=0;
         sawChannels=false;
         Set<String> packages=Policy.apps(prefs);
@@ -171,6 +171,7 @@ public final class GuardService extends AccessibilityService {
         String cls=String.valueOf(e.getClassName());
         if(type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) revision++;
         int dx=e.getScrollDeltaX(), dy=e.getScrollDeltaY();
+        int x=e.getScrollX(), y=e.getScrollY(), maxX=e.getMaxScrollX(), maxY=e.getMaxScrollY();
         int from=e.getFromIndex(), to=e.getToIndex(), count=e.getItemCount();
         long when=e.getEventTime();
         int fullHeight=0;
@@ -201,8 +202,11 @@ public final class GuardService extends AccessibilityService {
                 else if(cls.startsWith(p+".") && (cls.endsWith("UI") || cls.endsWith("Activity"))) channels=false;
             }
             if(height>0) {
-                motion.observe(when,dx,dy,height,cls.toLowerCase(java.util.Locale.ROOT).contains("pager"),
-                        from,to,count);
+                boolean pager=cls.toLowerCase(java.util.Locale.ROOT).contains("pager");
+                // On Android 9, deltas can belong to the preceding accessibility event.
+                if(android.os.Build.VERSION.SDK_INT==28 || (dx==-1 && dy==-1))
+                    motion.observePosition(when,x,y,maxX,maxY,height,pager,from,to,count);
+                else motion.observe(when,dx,dy,height,pager,from,to,count);
             }
             long now=SystemClock.uptimeMillis();
             schedule(Math.max(now+145, nextCheck));
@@ -282,6 +286,7 @@ public final class GuardService extends AccessibilityService {
                         demo || prefs.getBoolean(Policy.SWIPE,false));
                 if(!demo && permitted(pkg) && version==revision) {
                     signals=rule.signals(channels,motion.recent(now),result);
+                    signalsEn=rule.englishSignals(channels,motion.recent(now),result);
                     lastCheck=rule.summary()+(shop ? " scope="+StoreFeed.PACKAGES.indexOf(pkg)+rule.store.info()+" dedicated="+dedicated : "")+" channels="+channels+" page="+motion.recent(now)
                             +" repeat="+motion.repeated(now)+" decision="+result;
                     checks++;
@@ -434,14 +439,15 @@ public final class GuardService extends AccessibilityService {
         }
         // A completed practice swipe returns quietly. It has no banner or history.
         if(ok && (demo || request.equals("lock"))) return;
-        String application=demo?"":Policy.name(this,pkg);
-        String rawTitle=ReminderText.clean(prefs.getString(Policy.WARN_TITLE,""),ReminderText.DEFAULT_TITLE);
-        String rawBody=ReminderText.clean(prefs.getString(Policy.WARN_BODY,""),ReminderText.DEFAULT_BODY);
-        int next=!demo && ok && (rawTitle.contains(ReminderText.NUMBER)||rawBody.contains(ReminderText.NUMBER))
+        android.content.Context localized=AppLanguage.localized(this);
+        String application=demo?"":Policy.name(localized,pkg);
+        String rawTitle=ReminderText.clean(prefs.getString(Policy.WARN_TITLE,""),localized.getString(R.string.default_title));
+        String rawBody=ReminderText.clean(prefs.getString(Policy.WARN_BODY,""),localized.getString(R.string.default_body));
+        int next=!demo && ok && (ReminderText.usesCount(rawTitle)||ReminderText.usesCount(rawBody))
                 ? history.count(warn?reminder.at.toLocalDate():java.time.LocalDate.now(),
                         warn?RecordBook.REMINDER:RecordBook.EXIT)+1 : 1;
-        String title=!ok ? "系统未执行动作" : ReminderText.expand(rawTitle,application,next);
-        String detail=!ok ? "请手动返回" : ReminderText.expand(rawBody,application,next);
+        String title=!ok ? localized.getString(R.string.system_refused) : ReminderText.expand(rawTitle,application,next);
+        String detail=!ok ? localized.getString(R.string.go_back) : ReminderText.expand(rawBody,application,next);
         ui.post(()-> {
             if(connected && Policy.enabled(prefs) && unlocked()) {
                 banner.show(title,detail,!demo && ok,reminder==null ? null : reminder::confirm);
@@ -459,7 +465,7 @@ public final class GuardService extends AccessibilityService {
         if(worker!=null) worker.post(()->reset("",-1));
     }
     @Override public void onDestroy() {
-        connected=false; revision++; signals="";
+        connected=false; revision++; signals=signalsEn="";
         ui.removeCallbacksAndMessages(null);
         if(banner!=null) banner.hide();
         if(prefs!=null) prefs.unregisterOnSharedPreferenceChangeListener(listener);

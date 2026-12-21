@@ -44,6 +44,7 @@ final class StoreFeed {
     static boolean tab(CharSequence text) {
         if(text==null || text.length()>22) return false;
         String s=text.toString().trim().replaceFirst("^(已选中|未选中)[，, ]*", "");
+        if(s.equalsIgnoreCase("video") || s.equalsIgnoreCase("videos") || s.equalsIgnoreCase("watch videos")) return true;
         return s.equals("视频") || s.startsWith("视频，") || s.startsWith("多多视频")
                 || s.startsWith("逛逛") || s.equals("短视频") || s.startsWith("看视频")
                 || s.startsWith("京东视频") || s.startsWith("视频赚") || s.startsWith("美团视频")
@@ -70,6 +71,18 @@ final class StoreFeed {
         if(text==null || text.length()==0 || text.length()>36) return;
         String s=text.toString().trim();
         if(s.isEmpty()) return;
+        String en=s.toLowerCase(Locale.ROOT);
+        switch(en) {
+            case "order details": case "confirm order": case "check out": case "shipping address":
+            case "delivery address": case "place order": case "payment successful": case "pay now":
+            case "checkout": case "payment method": transaction=true;return;
+            case "add to cart": case "buy now": case "add to bag":
+                if(y>76) product=true; return;
+            case "play video": case "pause video": case "video player": preview=true;break;
+            case "add a comment": case "write a comment": if(y>65) commentBox=true;break;
+            case "home": case "cart": case "profile": case "messages":
+                if(selected && y>=82) navSelected=true;break;
+        }
         if(s.equals("确认订单") || s.startsWith("提交订单") || s.startsWith("确认付款")
                 || s.equals("收货地址") || s.startsWith("立即支付") || s.startsWith("去结算")
                 || s.equals("选择支付方式") || s.equals("订单详情") || s.equals("联系商家")

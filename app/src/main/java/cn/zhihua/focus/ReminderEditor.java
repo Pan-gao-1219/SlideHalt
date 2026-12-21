@@ -29,12 +29,20 @@ final class ReminderEditor {
     private TextView save,titleCount,bodyCount,description,restore;
     private FocusBanner.Panel preview;
     private LinearLayout intervals;
-    private final TextView[] styles=new TextView[TYPES.length];
+    private final String defaultTitle,defaultBody;
+    private final String[] types,titles,bodies,intervalLabels;
+    private final TextView[] styles;
 
     ReminderEditor(MainActivity host,Bundle b) {
         ui=host;compact=ui.compact();
-        title=ui.prefs.getString(Policy.WARN_TITLE,DEFAULT_TITLE);
-        body=ui.prefs.getString(Policy.WARN_BODY,DEFAULT_BODY);
+        defaultTitle=ui.getString(R.string.default_title);defaultBody=ui.getString(R.string.default_body);
+        types=ui.getResources().getStringArray(R.array.styles);
+        titles=ui.getResources().getStringArray(R.array.template_titles);
+        bodies=ui.getResources().getStringArray(R.array.template_messages);
+        intervalLabels=ui.getResources().getStringArray(R.array.intervals);
+        styles=new TextView[types.length];
+        title=ui.prefs.getString(Policy.WARN_TITLE,defaultTitle);
+        body=ui.prefs.getString(Policy.WARN_BODY,defaultBody);
         seconds=Policy.seconds(ui.prefs);
         if(b!=null) {
             title=b.getString("draftTitle",title);
@@ -46,21 +54,22 @@ final class ReminderEditor {
         }
     }
     void saveDraft(Bundle b) {
+        if(!dirty() && undoTitle==null) return;
         b.putString("draftTitle",title);b.putString("draftBody",body);
         b.putInt("draftInterval",seconds);
         b.putString("undoTitle",undoTitle);b.putString("undoBody",undoBody);
         b.putInt("undoInterval",undoSeconds);
     }
     void show() {
-        LinearLayout header=ui.header("提醒文案",false);
+        LinearLayout header=ui.header(ui.getString(R.string.editor),false);
         restore=ui.text("",13,LINK,true);
         restore.setGravity(Gravity.CENTER);ui.pad(restore,10,6);
         restore.setMinHeight(ui.dp(38));
         ui.tappable(restore,PALE,19,v->resetOrUndo());
         header.addView(restore);
 
-        LinearLayout label=ui.section("横幅预览",compact?4:6);
-        label.addView(ui.text("微信示例 · 不计入记录",12,MUTED,false));
+        LinearLayout label=ui.section(ui.getString(R.string.preview),compact?4:6);
+        label.addView(ui.text(ui.getString(R.string.preview_note),12,MUTED,false));
         preview=new FocusBanner.Panel(ui);
         ui.attach(ui.stack,preview,compact?3:4);
 
@@ -69,47 +78,47 @@ final class ReminderEditor {
         LinearLayout templates=ui.box(true);
         // Keep all three choices legible when the system text size is enlarged.
         boolean withIcons=ui.getResources().getConfiguration().screenWidthDp
-                /ui.getResources().getConfiguration().fontScale>=306;
-        for(int i=0;i<TYPES.length;i++) {
+                /ui.getResources().getConfiguration().fontScale>=(ui.english()?370:306);
+        for(int i=0;i<types.length;i++) {
             int type=i;
             if(i!=0) ui.space(templates,7);
             LinearLayout choice=ui.box(true);choice.setGravity(Gravity.CENTER);
             choice.setMinimumHeight(ui.dp(compact?40:44));
             if(withIcons) {
                 choice.addView(new StyleIcon(type),ui.dp(19),ui.dp(19));
-                ui.space(choice,5);
+                ui.space(choice,ui.english()?3:5);
             }
-            styles[i]=ui.text(TYPES[i],14,INK,true);
+            styles[i]=ui.text(types[i],ui.english()?13:14,INK,true);
             styles[i].setGravity(Gravity.CENTER);
             choice.addView(styles[i],WRAP,WRAP);
-            choice.setContentDescription("套用"+TYPES[i]+"文案");
+            choice.setContentDescription(ui.getString(R.string.apply_style,types[i]));
             ui.tappable(choice,SOFT,13,v->applyTemplate(type));
             ui.flex(templates,choice);
         }
         ui.attach(panel,templates,0);
 
         lastField=null;
-        heading=input(title,DEFAULT_TITLE,TITLE_MAX,true);
-        message=input(body,DEFAULT_BODY,BODY_MAX,false);
-        titleCount=addField(panel,"提醒标题",heading);
-        bodyCount=addField(panel,"提醒内容",message);
+        heading=input(title,defaultTitle,TITLE_MAX,true);
+        message=input(body,defaultBody,BODY_MAX,false);
+        titleCount=addField(panel,ui.getString(R.string.message_title),heading);
+        bodyCount=addField(panel,ui.getString(R.string.message_body),message);
         LinearLayout insert=ui.box(true);
-        ui.flex(insert,ui.text("插入变量",13,MUTED,false));
-        insert.addView(chip("应用名",APP));
-        ui.space(insert,7);insert.addView(chip("今日次数",NUMBER));
+        ui.flex(insert,ui.text(ui.getString(R.string.insert_variable),13,MUTED,false));
+        insert.addView(chip(ui.getString(R.string.app_name),ui.english()?APP_EN:APP));
+        ui.space(insert,7);insert.addView(chip(ui.getString(R.string.today_count),ui.english()?NUMBER_EN:NUMBER));
         ui.attach(panel,insert,compact?7:8);
 
         LinearLayout frequency=ui.card(12);
         ui.pad(frequency,compact?13:16,12);
         LinearLayout row=ui.box(true);
         ui.badge(row,TIME,27);ui.space(row,9);
-        ui.flex(row,ui.text("重复间隔",15,INK,true));
-        row.addView(ui.text("仅用于「只提醒」",12,MUTED,false));
+        ui.flex(row,ui.text(ui.getString(R.string.interval),15,INK,true));
+        row.addView(ui.text(ui.getString(R.string.warn_only),12,MUTED,false));
         ui.attach(frequency,row,0);
         intervals=ui.box(false);ui.attach(frequency,intervals,9);
         intervals();
 
-        save=ui.button("保存提醒",Color.WHITE,BRAND,v->save());
+        save=ui.button(ui.getString(R.string.save_reminder),Color.WHITE,BRAND,v->save());
         save.setMinHeight(ui.dp(compact?48:50));
         ui.attach(ui.stack,save,12);
         description=ui.text("",12,MUTED,false);
@@ -143,7 +152,7 @@ final class ReminderEditor {
     }
     private TextView chip(String label,String variable) {
         TextView chip=ui.text("＋ "+label,13,LINK,true);
-        chip.setContentDescription("插入"+label);
+        chip.setContentDescription(ui.getString(R.string.insert,label));
         chip.setGravity(Gravity.CENTER);
         chip.setMinHeight(ui.dp(compact?36:39));ui.pad(chip,9,6);
         ui.tappable(chip,PALE,12,v->insert(variable));
@@ -187,14 +196,14 @@ final class ReminderEditor {
     private void tintVariables(Editable text) {
         for(Variable old:text.getSpans(0,text.length(),Variable.class)) text.removeSpan(old);
         String raw=text.toString();
-        for(String token:new String[]{APP,NUMBER}) {
+        for(String token:new String[]{APP,NUMBER,APP_EN,NUMBER_EN}) {
             for(int pos=raw.indexOf(token);pos>=0;pos=raw.indexOf(token,pos+token.length()))
                 text.setSpan(new Variable(),pos,pos+token.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
     }
     private void intervals() {
         intervals.removeAllViews();
-        ui.attach(intervals,ui.segment(INTERVALS,interval(seconds),index->{
+        ui.attach(intervals,ui.segment(intervalLabels,interval(seconds),index->{
             seconds=SECONDS[index];undoTitle=undoBody=null;
             intervals();updatePreview();
         }),0);
@@ -214,9 +223,9 @@ final class ReminderEditor {
         undoTitle=title;undoBody=body;undoSeconds=seconds;
     }
     private void applyTemplate(int index) {
-        if(title.equals(TITLES[index]) && body.equals(BODIES[index])) return;
+        if(title.equals(titles[index]) && body.equals(bodies[index])) return;
         remember();ui.hideKeyboard();
-        fill(TITLES[index],BODIES[index]);
+        fill(titles[index],bodies[index]);
     }
     private void resetOrUndo() {
         ui.hideKeyboard();
@@ -225,10 +234,10 @@ final class ReminderEditor {
             seconds=undoSeconds;undoTitle=undoBody=null;
             fill(originalTitle,originalBody);
         } else {
-            if(title.equals(DEFAULT_TITLE) && body.equals(DEFAULT_BODY) && seconds==SECONDS[0]) {
-                ui.toast("已经是默认设置");return;
+            if(title.equals(defaultTitle) && body.equals(defaultBody) && seconds==SECONDS[0]) {
+                ui.toast(ui.getString(R.string.already_default));return;
             }
-            remember();seconds=SECONDS[0];fill(DEFAULT_TITLE,DEFAULT_BODY);
+            remember();seconds=SECONDS[0];fill(defaultTitle,defaultBody);
         }
         intervals();
     }
@@ -238,7 +247,7 @@ final class ReminderEditor {
         if(lastField==null || a<0 || b<0) a=b=field.length();
         int limit=field==heading?TITLE_MAX:BODY_MAX;
         if(field.length()-Math.abs(a-b)+variable.length()>limit) {
-            ui.toast("剩余长度不足，请先删去几个字");return;
+            ui.toast(ui.getString(R.string.too_long));return;
         }
         field.requestFocus();
         int start=Math.min(a,b);
@@ -246,8 +255,8 @@ final class ReminderEditor {
         field.setSelection(Math.min(field.length(),start+variable.length()));
     }
     private boolean dirty() {
-        return !title.equals(ui.prefs.getString(Policy.WARN_TITLE,DEFAULT_TITLE))
-                || !body.equals(ui.prefs.getString(Policy.WARN_BODY,DEFAULT_BODY))
+        return !title.equals(ui.prefs.getString(Policy.WARN_TITLE,defaultTitle))
+                || !body.equals(ui.prefs.getString(Policy.WARN_BODY,defaultBody))
                 || seconds!=Policy.seconds(ui.prefs);
     }
     void updatePreview() {
@@ -255,22 +264,22 @@ final class ReminderEditor {
         int action=ui.lock.action();
         int kind=action==Policy.WARN?RecordBook.REMINDER:RecordBook.EXIT;
         int next=ui.validData()?ui.book.day(ui.today).counts[kind]+1:0;
-        String head=clean(title,DEFAULT_TITLE),detail=clean(body,DEFAULT_BODY);
-        preview.bind(expand(head,"微信",next),expand(detail,"微信",next));
-        String hint="自动返回和只提醒共用这条文案。";
-        if(action==Policy.LOCK) hint+="锁屏时不显示横幅。";
-        if(head.contains(NUMBER) || detail.contains(NUMBER))
-            hint+="\n「今日次数」按当天的"+(kind==RecordBook.REMINDER?"提醒":"退出")+"次数计算，含本次。";
-        if(clean(title,"").isEmpty() || clean(body,"").isEmpty()) hint+="留空将使用默认文案。";
+        String head=clean(title,defaultTitle),detail=clean(body,defaultBody);
+        preview.bind(expand(head,ui.getString(R.string.wechat),next),expand(detail,ui.getString(R.string.wechat),next));
+        String hint=ui.getString(R.string.shared_message);
+        if(action==Policy.LOCK) hint+=" "+ui.getString(R.string.no_lock_banner);
+        if(usesCount(head) || usesCount(detail))
+            hint+="\n"+ui.getString(R.string.count_help,ui.getString(kind==RecordBook.REMINDER?R.string.count_warn:R.string.count_exits));
+        if(clean(title,"").isEmpty() || clean(body,"").isEmpty()) hint+=" "+ui.getString(R.string.fallback);
         description.setText(hint);
         titleCount.setText(title.length()+" / "+TITLE_MAX);
         bodyCount.setText(body.length()+" / "+BODY_MAX);
         titleCount.setTextColor(title.length()==TITLE_MAX?AMBER:MUTED);
         bodyCount.setTextColor(body.length()==BODY_MAX?AMBER:MUTED);
-        restore.setText(undoTitle==null?"恢复默认":"撤销替换");
-        for(int i=0;i<TYPES.length;i++) {
+        restore.setText(undoTitle==null?ui.getString(R.string.reset):ui.getString(R.string.undo));
+        for(int i=0;i<types.length;i++) {
             LinearLayout choice=(LinearLayout)styles[i].getParent();
-            boolean active=title.equals(TITLES[i]) && body.equals(BODIES[i]);
+            boolean active=title.equals(titles[i]) && body.equals(bodies[i]);
             if(choice.isSelected()==active) continue;
             final int index=i;
             choice.setSelected(active);
@@ -279,18 +288,20 @@ final class ReminderEditor {
         }
         boolean changed=dirty();
         if(save.isEnabled()!=changed) {
-            save.setEnabled(changed);save.setText(changed?"保存提醒":"已保存");
+            save.setEnabled(changed);save.setText(changed?ui.getString(R.string.save_reminder):ui.getString(R.string.saved));
             save.setTextColor(changed?Color.WHITE:LINK);
             ui.tappable(save,changed?BRAND:PALE,15,v->save());
         }
     }
     private void save() {
-        String head=clean(title,DEFAULT_TITLE),detail=clean(body,DEFAULT_BODY);
-        ui.prefs.edit().putString(Policy.WARN_TITLE,head).putString(Policy.WARN_BODY,detail)
-                .putInt(Policy.INTERVAL,seconds).apply();
+        String head=clean(title,defaultTitle),detail=clean(body,defaultBody);
+        android.content.SharedPreferences.Editor edit=ui.prefs.edit();
+        if(head.equals(defaultTitle)) edit.remove(Policy.WARN_TITLE); else edit.putString(Policy.WARN_TITLE,head);
+        if(detail.equals(defaultBody)) edit.remove(Policy.WARN_BODY); else edit.putString(Policy.WARN_BODY,detail);
+        edit.putInt(Policy.INTERVAL,seconds).apply();
         undoTitle=undoBody=null;
         fill(head,detail);ui.hideKeyboard();
-        ui.toast("提醒内容和间隔已保存");
+        ui.toast(ui.getString(R.string.saved_detail));
     }
 
     /** The three preset illustrations share the 24-unit grid of the app icons. */

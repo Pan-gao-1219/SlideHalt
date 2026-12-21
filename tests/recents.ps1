@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory=$true)][ValidatePattern('^emulator-\d+$')][string]$Serial,
     [int]$Port=5037,
-    [string]$Adb='adb.exe'
+    [string]$Adb='adb.exe',
+    [switch]$English
 )
 # Disposable AOSP emulator, 800x1780 at 320 dpi, default text size.
 # Enable service, sample, automatic return, immediate trigger and omit recent card first.
@@ -31,7 +32,8 @@ Assert-ZhiForeground 'cn\.zhihua\.focus/\.MainActivity'
 $before=Read-ZhiService
 if($before -notmatch 'drawn=(\d+)') {throw 'Banner counter not available'}
 $count=[int]$Matches[1]
-Invoke-ZhiTestAdb shell input tap 680 995
+$practiceY=if($English){948}else{995}
+Invoke-ZhiTestAdb shell input tap 680 $practiceY
 Start-Sleep -Milliseconds 840
 Assert-ZhiForeground 'cn\.zhihua\.focus/\.DemoActivity'
 Invoke-ZhiTestAdb shell input swipe 337 1250 337 265 260

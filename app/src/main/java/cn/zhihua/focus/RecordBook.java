@@ -7,7 +7,6 @@ import java.util.*;
 /** Aggregate only. There are no timestamps, screen contents or individual visits here. */
 final class RecordBook {
     static final int EXIT=0, REMINDER=1, LOCK=2;
-    static final String[] LABELS={"自动退出","仅提醒","锁屏"};
     static final String[] TIMES={"凌晨","早上","上午","中午","下午","晚上","深夜"};
     static final int[] HOURS={0,6,9,12,14,18,22,24};
     private final Map<LocalDate,Totals> days=new HashMap<>();
@@ -31,8 +30,10 @@ final class RecordBook {
             });
             return result;
         }
-        String insight(int kind) {
+        String insight(int kind) { return insight(kind,false); }
+        String insight(int kind,boolean english) {
             int n=counts[kind];
+            if(english && n<3) return "Peak times appear after three events.";
             if(n==0) return "有记录后，这里会显示最常触发的时段。";
             if(n<3) return "目前有 "+n+" 次记录，满 3 次后显示最常触发的时段。";
             int peak=0;
@@ -40,6 +41,11 @@ final class RecordBook {
             int max=times[kind][peak];
             int ties=0;
             for(int t:times[kind]) if(t==max) ties++;
+            if(english) {
+                if(ties>1) return ties+" time periods tied for the peak at "+max+" each.";
+                return String.format(Locale.ENGLISH,"Most active from %02d:00 to %02d:00 (%d of %d, %d%%).",
+                        HOURS[peak],HOURS[peak+1],max,n,Math.round(100.0*max/n));
+            }
             if(ties>1) return "有 "+ties+" 个时段并列最多，各 "+max+" 次。";
             String time=TIMES[peak]+" "+HOURS[peak]+"–"+HOURS[peak+1]+" 点";
             return time+"触发最多，共 "+max+" 次，占 "+Math.round(100.0*max/n)+"%。";
@@ -51,7 +57,7 @@ final class RecordBook {
         throw new AssertionError();
     }
     void add(LocalDate day,String pkg,int kind,int band,int count) {
-        if(count<=0 || kind<0 || kind>=LABELS.length || band<0 || band>=TIMES.length) return;
+        if(count<=0 || kind<0 || kind>LOCK || band<0 || band>=TIMES.length) return;
         days.computeIfAbsent(day,d->new Totals()).add(pkg,kind,band,count);
         months.computeIfAbsent(YearMonth.from(day),m->new Totals()).add(pkg,kind,band,count);
     }
