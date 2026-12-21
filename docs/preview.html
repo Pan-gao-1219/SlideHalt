@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>止滑 · 界面预览</title>
+<link rel="icon" href="zhihua.svg">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f6f0;color:#142f29;font:15px/1.6 system-ui,"Microsoft Yahei",sans-serif}
+  main{width:min(94%,1290px);margin:auto;padding:clamp(24px,4vh,48px) 0 50px}
+  header,section{display:flex;align-items:center;gap:18px}
+  header{justify-content:space-between;flex-wrap:wrap;margin-bottom:32px}
+  h1,p{margin:0} h1{font-size:26px;letter-spacing:.06em}
+  p,small{color:#526861} small{font-size:14px;font-weight:500;letter-spacing:.01em}
+  a{color:#105445;text-decoration:none}a:focus-visible{outline:3px solid #41936c;outline-offset:5px}
+  nav{display:flex;gap:12px}nav a{padding:9px 17px;border-radius:30px;background:#fff;font-weight:600}
+  nav a:first-child{background:#105445;color:white}
+  article{display:grid;gap:36px clamp(18px,3vw,48px);grid-template-columns:repeat(4,1fr)}
+  figure{margin:0;text-align:center;min-width:0}
+  figure img{width:100%;height:auto;display:block;background:#fff;border:5px solid #142f29;
+    border-radius:10%/4.5%;box-shadow:0 14px 34px -12px #10544544;cursor:zoom-in}
+  figcaption{font-weight:600;margin-top:14px}
+  footer{margin-top:32px;text-align:center;color:#526861}
+  @media(max-width:880px){article{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:570px){main{width:91%}header{gap:16px}p,footer{font-size:13px}section{gap:13px}figure img{border-width:3px}figcaption{font-size:14px}nav a{font-size:14px}}
+  @media(prefers-color-scheme:dark){body{background:#0c1915;color:#eff8f1}p,small,footer{color:#aec5ba}nav a{background:#182b24;color:#a2e6bd}figure img{border-color:#2b4037}}
+</style>
+<main>
+  <header>
+    <section>
+      <img src="zhihua.svg" width="68" height="68" alt="绿色微笑暂停键">
+      <div><h1>止滑 <small>Android · 0.4.2</small></h1><p>把时间留给手头的事。</p></div>
+    </section>
+    <nav><a href="zhihua.svg">查看矢量图标</a><a href="home.png">查看首页原图</a></nav>
+  </header>
+  <article aria-label="点击图片查看原图">
+    <figure><a href="home.png"><img src="home.png" width="800" height="1780" alt="专注首页原图"></a><figcaption>专注首页</figcaption></figure>
+    <figure><a href="night.png"><img src="night.png" width="800" height="1780" alt="深色模式原图"></a><figcaption>深色模式</figcaption></figure>
+    <figure><a href="history.png"><img src="history.png" width="800" height="1780" alt="专注记录原图"></a><figcaption>专注记录</figcaption></figure>
+    <figure><a href="reminder.png"><img src="reminder.png" width="800" height="1780" alt="自定义提醒原图"></a><figcaption>自定义提醒</figcaption></figure>
+    <figure><a href="lock.png"><img src="lock.png" width="800" height="1780" alt="专注锁原图"></a><figcaption>专注锁</figcaption></figure>
+    <figure><a href="timer.png"><img src="timer.png" width="800" height="1780" alt="定时专注原图"></a><figcaption>定时专注</figcaption></figure>
+    <figure><a href="auto.png"><img src="auto.png" width="800" height="1780" alt="返回时的横幅原图"></a><figcaption>返回时的横幅</figcaption></figure>
+    <figure><a href="zhihua.svg"><img src="zhihua.svg" width="1024" height="1024" style="border:0;border-radius:0;background:transparent;box-shadow:none" alt="绿色微笑暂停键"></a><figcaption>0.4.2 桌面图标</figcaption></figure>
+  </article>
+  <footer>点击图片可查看原图。截图和示例次数来自 Android 15 模拟器。</footer>
+</main>
+</html>

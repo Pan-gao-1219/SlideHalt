@@ -1,0 +1,9 @@
+<resources>
+    <color name="appSurface">#F4F6F0</color>
+    <color name="dialogSurface">#FFFFFF</color>
+    <color name="primary">#105445</color>
+    <color name="ink">#142F29</color>
+    <bool name="lightBars">true</bool>
+    <style name="NativePage" parent="android:style/Theme.Material.Light.NoActionBar"/>
+    <style name="NativeDialog" parent="android:style/Theme.Material.Light.Dialog.Alert"/>
+</resources>
