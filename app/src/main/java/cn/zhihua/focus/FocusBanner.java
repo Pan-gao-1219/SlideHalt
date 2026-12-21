@@ -6,6 +6,7 @@ import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.*;
 import android.widget.*;
 
@@ -15,7 +16,8 @@ final class FocusBanner {
     private final AccessibilityService context;
     private final WindowManager wm;
     private View current;
-    private final Runnable dismiss=this::hide;
+    private final BannerTime timer=new BannerTime();
+    private final Runnable dismiss=this::expire;
     volatile String state="idle";
     volatile int drawn;
 
@@ -23,14 +25,21 @@ final class FocusBanner {
         context=c;
         wm=c.getSystemService(WindowManager.class);
     }
+    void expire() {
+        if(current!=null && timer.remaining(SystemClock.elapsedRealtime())==0) hide();
+    }
     void hide() {
+        timer.clear();
+        detach();
+    }
+    private void detach() {
         ui.removeCallbacks(dismiss);
         View old=current;
         current=null;
         if(old!=null) {
             try { wm.removeViewImmediate(old); } catch(IllegalArgumentException alreadyGone) { }
         }
-        if(state.equals("attached")) state="undrawn";
+        if(old!=null) state=state.equals("attached")?"undrawn":"hidden";
     }
 
     static class Panel extends LinearLayout {
@@ -71,12 +80,14 @@ final class FocusBanner {
         }
     }
 
-    void show(String title,String detail,boolean warning,Runnable onDrawn) {
-        hide();
+    void show(String title,String detail,long issued,boolean success,Runnable onDrawn) {
+        expire();
+        if(!timer.begin(issued,SystemClock.elapsedRealtime(),onDrawn!=null,success,detail.length())) return;
+        detach();
         int screenWidth=context.getResources().getDisplayMetrics().widthPixels;
         float unit=context.getResources().getDisplayMetrics().density;
         int width=Math.min(Math.round(374*unit),screenWidth-Math.round(32*unit));
-        if(width<=0) {state="no-space";return;}
+        if(width<=0) {timer.clear();state="no-space";return;}
         Context localized=AppLanguage.localized(context);
         Panel row=new Panel(localized) {
             boolean reported;
@@ -104,7 +115,7 @@ final class FocusBanner {
         try {
             wm.addView(row,lp);
             state="attached";
-            ui.postDelayed(dismiss,warning ? (detail.length()>28?6500:4200) : 2600);
+            ui.postDelayed(dismiss,timer.remaining(SystemClock.elapsedRealtime()));
         } catch(RuntimeException unavailable) {
             hide();
             state="overlay-error";

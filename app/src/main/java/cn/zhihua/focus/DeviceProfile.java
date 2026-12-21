@@ -2,7 +2,7 @@ package cn.zhihua.focus;
 
 import java.util.Locale;
 
-/** Manufacturer affects setup hints only. Detection remains based on the visible window. */
+/** Device-specific setup and recent-task behavior. Detection uses the visible window. */
 enum DeviceProfile {
     XIAOMI, OPPO, VIVO, HONOR, HUAWEI, SAMSUNG, PIXEL, GENERIC;
 

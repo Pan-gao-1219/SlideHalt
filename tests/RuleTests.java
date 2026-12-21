@@ -59,6 +59,15 @@ public final class RuleTests {
         check(ReminderText.expand("{应用} 第{今日次数}次 · {应用}","微信",12).equals("微信 第12次 · 微信"),"placeholders");
         check(ReminderText.expand("{今日次数}","微信",0).equals("—"),"unavailable counter");
         check(ReminderText.interval(99)==0 && ReminderText.interval(120)==3,"interval validation");
+        BannerTime timer=new BannerTime();
+        check(timer.begin(1000,1010,false,true,10) && timer.remaining(1010)==1790,"exit uses short timeout");
+        check(!timer.begin(2000,2100,false,true,10) && timer.remaining(2100)==700,"repeat cannot extend exit");
+        check(!timer.begin(2100,4050,false,true,15),"drop stale banner after suspension");
+        check(timer.begin(5000,5010,false,true,45) && timer.remaining(7600)==0,"long exit bounded");
+        check(timer.begin(8000,8000,true,true,10) && timer.remaining(8000)==4200,"short reminder unchanged");
+        check(timer.begin(13000,13000,true,true,55) && timer.remaining(13000)==6500,"long reminder unchanged");
+        timer.clear();
+        check(timer.remaining(13000)==0,"cancel reminder");
         Recheck reminders=new Recheck();reminders.afterAction(1000,true,60000);
         check(reminders.suppress(60999) && !reminders.suppress(61000),"custom reminder interval");
         reminders.afterAction(1000,false,60000);

@@ -64,7 +64,6 @@ public final class MainActivity extends Dashboard {
         prefs=Policy.prefs(this);
         lock=FocusLock.get(this);
         controls=new LockControls(this,lock);
-        controls.applyTaskPreference();
         history=FocusLog.get(this);
         today=LocalDate.now();date=today;
         editor=new ReminderEditor(this,b);
@@ -97,14 +96,17 @@ public final class MainActivity extends Dashboard {
     }
     private void back() {
         if(page!=HOME) go(HOME);
-        else if(LockControls.enabled(this) && isTaskRoot()) finishAndRemoveTask();
+        else if(!LockControls.keepTask() && LockControls.enabled(this) && isTaskRoot()) finishAndRemoveTask();
         else moveTaskToBack(true);
     }
     @Override public void onBackPressed() { back(); }
     @Override protected void onResume() {
-        super.onResume();openingChild=false;rollover();
-        if(page==HOME) render();
-        loadRecords();scroll.postDelayed(refresh,1000);
+        super.onResume();openingChild=false;
+        controls.applyTaskPreference();
+        boolean changed=rollover();
+        if(page==HOME && (changed || lastConnected!=serviceReady() || lastTimed!=lock.timed())) render();
+        if(changed || readFailed || loadedVersion!=history.revision) loadRecords();
+        scroll.postDelayed(refresh,1000);
     }
     @Override protected void onPause() {
         scroll.removeCallbacks(refresh);super.onPause();
@@ -351,6 +353,11 @@ public final class MainActivity extends Dashboard {
         }
         catch(ActivityNotFoundException | SecurityException unavailable) {
             openingChild=false;
+            if(intent.getComponent()!=null && "com.hihonor.systemmanager".equals(intent.getComponent().getPackageName())) {
+                Toast.makeText(this,R.string.launch_search,Toast.LENGTH_LONG).show();
+                openSettings(new Intent(Settings.ACTION_SETTINGS));
+                return;
+            }
             Toast.makeText(this,Settings.ACTION_ACCESSIBILITY_SETTINGS.equals(intent.getAction())?getString(R.string.settings_missing):getString(R.string.settings_unavailable),Toast.LENGTH_LONG).show();
         }
     }

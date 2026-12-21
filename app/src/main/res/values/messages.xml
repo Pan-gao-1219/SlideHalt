@@ -81,8 +81,8 @@
     <string name="allow_lock_title">Allow automatic screen locking?</string>
     <string name="allow_lock_body">Strong detections lock your whole phone. False detections are possible. Try Remind only first.\n\nWith weak swipe evidence or within 60 seconds of a lock, SlideHalt only attempts to go back.</string>
     <string name="allow_lock">Allow locking</string>
-    <string name="help_title">SlideHalt · Beta 0.5.0</string>
-    <string name="help_body">1   Choose apps to monitor. Presets can include apps you have not installed.\n\n2   Start with Remind only. Enable SlideHalt in Accessibility settings and try your normal chats, searches and courses.\n\n3   Try a swipe checks the service and Back action. Other apps may expose different controls.\n\n4   Auto exit takes Douyin, Taobao and Meituan feeds to Home. In other apps it can go Home if Back fails. For false detections, try After a swipe, remove the app or pause.\n\n5   Review daily and monthly totals in History. Edit the message for Auto exit and Remind only in Reminders.\n\n6   Focus lock includes a PIN, a strict timer and a way to hide the recent task. A timer cannot be cancelled in the app. Android can still stop the service.\n\nNo refresh rate changes, screen recording or uploads.</string>
+    <string name="help_title">SlideHalt · Beta 0.5.2</string>
+    <string name="help_body">1   Choose apps to monitor. Presets can include apps you have not installed.\n\n2   Start with Remind only. Enable SlideHalt in Accessibility settings and try your normal chats, searches and courses.\n\n3   Try a swipe checks the service and Back action. Other apps may expose different controls.\n\n4   Auto exit takes Douyin, Taobao and Meituan feeds to Home. In other apps it can go Home if Back fails. For false detections, try After a swipe, remove the app or pause.\n\n5   Review daily and monthly totals in History. Edit the message for Auto exit and Remind only in Reminders.\n\n6   Focus lock includes a PIN, a strict timer and a way to hide the recent task. A timer cannot be cancelled in the app. Android can still stop the service.\n\n7   No computer is required. If a reminder sticks or blocking stops when unplugged, open the gear menu → Device setup. Check accessibility, blocking and background activity. After a force stop, reopen SlideHalt.\n\nNo refresh rate changes, screen recording or uploads.</string>
     <string name="close">Close</string>
     <string name="search">Search apps</string>
     <string name="no_matches">No matching apps</string>
@@ -230,7 +230,12 @@
     <string name="guide_xiaomi">On Xiaomi, Redmi or POCO, check Battery saver in app info. Try No restrictions if needed. If clearing the task stops detection, use Focus lock → Hide in Recents.</string>
     <string name="guide_oppo">On OPPO, OnePlus or realme, look for Battery usage or App battery management. Check whether SlideHalt can run in the background.</string>
     <string name="guide_vivo">On vivo or iQOO, search Settings for background power consumption. Check whether SlideHalt is restricted.</string>
-    <string name="guide_honor">On Honor, look for App launch or background activity in Settings. Check whether SlideHalt can run in the background.</string>
+    <string name="guide_honor">If the reminder stays visible or videos stop closing when you unplug the phone, check these settings.\n\n1. Tap App launch below and find SlideHalt.\n2. Turn off Manage automatically for SlideHalt only. Enable Run in background and confirm. Leave other options unchanged.\n3. Unplug, return to Home and wait 30 seconds. Open a feed. After it closes, wait another 30 seconds and try a different feed.\n\nHide in Recents only hides the card. SlideHalt cannot read this HONOR setting, so Check App launch stays visible.</string>
+    <string name="app_launch">App launch</string>
+    <string name="check_app_launch">Check App launch</string>
+    <string name="launch_search">Search for App launch in Settings.</string>
+    <string name="hide_keep_body">Hide the task in Recents and keep your screen open. Tap the launcher icon to return. Save edits in case Android stops the app.</string>
+    <string name="card_failed">Could not update Recents. Reopen SlideHalt from the launcher and try again.</string>
     <string name="guide_huawei">On Huawei devices that support Android apps, check App launch and background activity. SlideHalt requires Android accessibility services.</string>
     <string name="guide_samsung">On Samsung, go to Battery → Background usage limits and check whether SlideHalt is in Sleeping apps or Deep sleeping apps.</string>
     <string name="guide_pixel">On Pixel, check App battery usage in app info and see if background usage is allowed.</string>

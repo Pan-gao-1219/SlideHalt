@@ -143,11 +143,26 @@ public final class GuardService extends AccessibilityService {
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if(worker==null || e.getPackageName()==null || e.getWindowId()<0) return;
+        banner.expire();
         String p=e.getPackageName().toString();
         if(!permitted(p)) return;
         int id=e.getWindowId(), type=e.getEventType();
+        if(type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) revision++;
+        // Resolving a remote source can block on the other app. Keep it off the
+        // main looper that draws and removes banners. Never retain the original.
+        if(type==AccessibilityEvent.TYPE_VIEW_CLICKED && !StoreFeed.PACKAGES.contains(p)) return;
+        AccessibilityEvent copy=AccessibilityEvent.obtain(e);
+        if(!worker.post(()->{
+            try {
+                if(permitted(p)) processEvent(copy,p,id,type);
+            } catch(RuntimeException lostWindow) {
+                phase="lost-event";
+            } finally { copy.recycle(); }
+        })) copy.recycle();
+    }
+
+    private void processEvent(AccessibilityEvent e,String p,int id,int type) {
         if(type==AccessibilityEvent.TYPE_VIEW_CLICKED) {
-            if(!StoreFeed.PACKAGES.contains(p)) return;
             AccessibilityNodeInfo clicked=e.getSource();
             if(clicked==null) return;
             try {
@@ -158,18 +173,15 @@ public final class GuardService extends AccessibilityService {
                         || clicked.isPassword() || clicked.isEditable()) return;
                 boolean videoTab=StoreFeed.tab(clicked.getText()) || StoreFeed.tab(clicked.getContentDescription());
                 long when=e.getEventTime();
-                worker.post(()->{
-                    if(!permitted(p)) return;
-                    if(!p.equals(pkg) || window!=id) reset(p,id);
-                    tabUntil=videoTab ? when+4500 : 0;
-                    candidate=Result.NONE;
-                    if(videoTab) schedule(SystemClock.uptimeMillis()+310);
-                });
+                if(!permitted(p)) return;
+                if(!p.equals(pkg) || window!=id) reset(p,id);
+                tabUntil=videoTab ? when+4500 : 0;
+                candidate=Result.NONE;
+                if(videoTab) schedule(SystemClock.uptimeMillis()+310);
             } finally { clicked.recycle(); }
             return;
         }
         String cls=String.valueOf(e.getClassName());
-        if(type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) revision++;
         int dx=e.getScrollDeltaX(), dy=e.getScrollDeltaY();
         int x=e.getScrollX(), y=e.getScrollY(), maxX=e.getMaxScrollX(), maxY=e.getMaxScrollY();
         int from=e.getFromIndex(), to=e.getToIndex(), count=e.getItemCount();
@@ -187,8 +199,7 @@ public final class GuardService extends AccessibilityService {
             }
         }
         int height=fullHeight;
-        worker.post(()->{
-            if(!permitted(p)) return;
+        if(permitted(p)) {
             if(!p.equals(pkg) || window!=id) reset(p,id);
             if(type==AccessibilityEvent.TYPE_VIEW_SCROLLED) {
                 scroll=(height>0?"full":"small")+(dy!=0?"-Y":dx!=0?"-X":"-zero")
@@ -209,8 +220,8 @@ public final class GuardService extends AccessibilityService {
                 else motion.observe(when,dx,dy,height,pager,from,to,count);
             }
             long now=SystemClock.uptimeMillis();
-            schedule(Math.max(now+145, nextCheck));
-        });
+            schedule(Math.max(now+110, nextCheck));
+        }
     }
 
     private boolean unlocked() {
@@ -318,7 +329,7 @@ public final class GuardService extends AccessibilityService {
             }
             if(result!=candidate) {
                 candidate=result;
-                schedule(SystemClock.uptimeMillis()+230);
+                schedule(SystemClock.uptimeMillis()+170);
                 return;
             }
             if(!safeToAct(version)) { retry(); return; }
@@ -353,7 +364,14 @@ public final class GuardService extends AccessibilityService {
             try { state=observe(); }
             catch(RuntimeException gone) { state=ExitCheck.State.UNKNOWN; }
             verification=tries==0?state.name():verification+","+state;
-            if(check.sample(state)) hit.confirm();
+            if(check.sample(state)) {
+                hit.confirm();
+                if(state==ExitCheck.State.LEFT && origin.equals(pkg) && window==id) {
+                    checkingHome=false;
+                    candidate=Result.NONE;
+                    gate.clear();
+                }
+            }
             else if(++tries<4) worker.postDelayed(this,tries==1 ? 670 : 730);
         }
         private ExitCheck.State observe() {
@@ -421,6 +439,7 @@ public final class GuardService extends AccessibilityService {
         }
         lastAction=(demo?"demo":request)+"/"+result+"/"+ok+(StoreFeed.PACKAGES.contains(pkg) ? " scope="+StoreFeed.PACKAGES.indexOf(pkg) : "");
         actionTime=SystemClock.elapsedRealtime();
+        final long issued=actionTime;
         actions++;
         if(choice==Policy.WARN) {
             candidate=Result.NONE;
@@ -450,7 +469,7 @@ public final class GuardService extends AccessibilityService {
         String detail=!ok ? localized.getString(R.string.go_back) : ReminderText.expand(rawBody,application,next);
         ui.post(()-> {
             if(connected && Policy.enabled(prefs) && unlocked()) {
-                banner.show(title,detail,!demo && ok,reminder==null ? null : reminder::confirm);
+                banner.show(title,detail,issued,ok,reminder==null ? null : reminder::confirm);
             }
         });
     }
@@ -463,6 +482,11 @@ public final class GuardService extends AccessibilityService {
         revision++;
         if(banner!=null) banner.hide();
         if(worker!=null) worker.post(()->reset("",-1));
+    }
+    @Override public boolean onUnbind(android.content.Intent intent) {
+        connected=false;
+        onInterrupt();
+        return super.onUnbind(intent);
     }
     @Override public void onDestroy() {
         connected=false; revision++; signals=signalsEn="";

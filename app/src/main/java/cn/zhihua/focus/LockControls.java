@@ -23,6 +23,9 @@ final class LockControls {
     void applyTaskPreference() {
         if(hidden()) applyHidden(true);
     }
+    static boolean keepTask() {
+        return DeviceProfile.identify(android.os.Build.BRAND,android.os.Build.MANUFACTURER)==DeviceProfile.HONOR;
+    }
     private boolean hidden() {return lock.local.getBoolean(EXCLUDE,false);}
     static boolean enabled(Activity owner) {
         return FocusLock.get(owner).local.getBoolean(EXCLUDE,false);
@@ -31,6 +34,11 @@ final class LockControls {
     // when its UI has left the screen. Never stop or restart the bound service.
     static void removeBackgroundCard(Activity owner) {
         if(owner.isFinishing() || owner.isChangingConfigurations() || !enabled(owner)) return;
+        // On MagicOS keep the task alive. Removing it can also trigger system cleanup.
+        if(keepTask()) {
+            setExcluded(owner,true);
+            return;
+        }
         if(owner.isTaskRoot()) {
             owner.finishAndRemoveTask();
             return;
@@ -49,10 +57,14 @@ final class LockControls {
         } catch(RuntimeException alreadyRemoved) { }
     }
     private boolean applyHidden(boolean omit) {
+        return setExcluded(ui,omit);
+    }
+    private static boolean setExcluded(Activity ui,boolean omit) {
         try {
             for(ActivityManager.AppTask task:ui.getSystemService(ActivityManager.class).getAppTasks()) {
                 ActivityManager.RecentTaskInfo info=task.getTaskInfo();
-                if(info.id!=ui.getTaskId() || info.baseIntent==null || info.baseIntent.getComponent()==null
+                int id=android.os.Build.VERSION.SDK_INT>=29 ? info.taskId : info.id;
+                if(id!=ui.getTaskId() || info.baseIntent==null || info.baseIntent.getComponent()==null
                         || !ui.getPackageName().equals(info.baseIntent.getComponent().getPackageName())) continue;
                 task.setExcludeFromRecents(omit);
                 return true;
@@ -118,10 +130,12 @@ final class LockControls {
     private void changeCard() {
         boolean omit=!hidden();
         new AlertDialog.Builder(ui).setTitle(omit?ui.getString(R.string.hide_question):ui.getString(R.string.show_question))
-            .setMessage(omit?ui.getString(R.string.hide_body):ui.getString(R.string.show_body))
+            .setMessage(!omit?R.string.show_body:keepTask()?R.string.hide_keep_body:R.string.hide_body)
             .setNegativeButton(ui.getString(R.string.cancel),null).setPositiveButton(omit?ui.getString(R.string.turn_on):ui.getString(R.string.restore),(d,i)->{
+                if(!applyHidden(omit) && (keepTask() || !omit)) {
+                    ui.toast(ui.getString(R.string.card_failed));return;
+                }
                 lock.local.edit().putBoolean(EXCLUDE,omit).apply();
-                applyHidden(omit);
                 ui.render();ui.toast(omit?ui.getString(R.string.hide_success):ui.getString(R.string.show_success));
             }).show();
     }

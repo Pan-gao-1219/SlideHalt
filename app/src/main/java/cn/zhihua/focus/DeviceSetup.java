@@ -52,7 +52,10 @@ final class DeviceSetup {
         PowerManager pm=ui.getSystemService(PowerManager.class);
         if(am!=null) {
             boolean restricted=am.isBackgroundRestricted();
-            detail(ui,status,R.string.background,restricted?R.string.restricted:R.string.no_restriction,!restricted);
+            // MagicOS can freeze a process even with Android's restriction flag clear.
+            boolean honor=profile==DeviceProfile.HONOR;
+            detail(ui,status,R.string.background,restricted?R.string.restricted:
+                    honor?R.string.check_app_launch:R.string.no_restriction,!restricted && !honor);
         }
         if(pm!=null) {
             boolean saver=pm.isPowerSaveMode();
@@ -63,6 +66,13 @@ final class DeviceSetup {
         ui.attach(box,ui.text(ui.getString(R.string.guide_limit),12,MUTED,false),8);
         LinearLayout items=ui.box(false);items.setBackground(ui.pill(BG,17));
         ui.attach(box,items,14);
+        if(profile==DeviceProfile.HONOR) {
+            ui.option(items,POWER,ui.getString(R.string.app_launch),"",v->{
+                sheet.dismiss();
+                ui.openSetupSettings(new Intent().setClassName("com.hihonor.systemmanager",
+                        "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"));
+            });
+        }
         ui.option(items,GEAR,ui.getString(R.string.access_settings),"",v->{
             sheet.dismiss();
             ui.openSetupSettings(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));

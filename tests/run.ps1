@@ -22,7 +22,7 @@ Write-Output "PASS $($en.Count) bilingual resources, array lengths and format ar
 $dir = Join-Path $env:TEMP 'zhihua-rule-tests'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $src = "$PSScriptRoot\..\app\src\main\java\cn\zhihua\focus"
-& "$Jdk\bin\javac.exe" -encoding UTF-8 -d $dir "$src\DeviceProfile.java" "$src\FeedRule.java" "$src\StoreFeed.java" "$src\PageMotion.java" "$src\Recheck.java" "$src\RecordBook.java" "$src\ExitCheck.java" "$src\ReminderText.java" "$src\FocusWindow.java" "$src\PinProof.java" "$PSScriptRoot\RuleTests.java"
+& "$Jdk\bin\javac.exe" -encoding UTF-8 -d $dir "$src\BannerTime.java" "$src\DeviceProfile.java" "$src\FeedRule.java" "$src\StoreFeed.java" "$src\PageMotion.java" "$src\Recheck.java" "$src\RecordBook.java" "$src\ExitCheck.java" "$src\ReminderText.java" "$src\FocusWindow.java" "$src\PinProof.java" "$PSScriptRoot\RuleTests.java"
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 & "$Jdk\bin\java.exe" -cp $dir cn.zhihua.focus.RuleTests
 if ($LASTEXITCODE) { throw 'Tests failed' }

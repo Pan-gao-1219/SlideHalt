@@ -19,7 +19,7 @@ function Invoke-CheckedTool([string]$Exe) {
 }
 $project = "$PSScriptRoot\app\src\main"
 $packageName = 'cn.zhihua.focus'
-$apkName = 'Zhihua-0.5.0-test.apk'
+$apkName = 'Zhihua-0.5.2-test.apk'
 if ($Fixture) {
     $project = "$PSScriptRoot\test-fixture"
     $packageName = 'cn.zhihua.sample'
@@ -38,7 +38,7 @@ try {
         Invoke-CheckedTool "$tools\aapt2.exe" compile --dir res -o resources.zip
         $resources += 'resources.zip'
     }
-    Invoke-CheckedTool "$tools\aapt2.exe" link -o unsigned.apk -I $api --manifest AndroidManifest.xml --java generated --min-sdk-version 28 --target-sdk-version 36 --version-code 11 --version-name 0.5.0 @resources
+    Invoke-CheckedTool "$tools\aapt2.exe" link -o unsigned.apk -I $api --manifest AndroidManifest.xml --java generated --min-sdk-version 28 --target-sdk-version 36 --version-code 13 --version-name 0.5.2 @resources
     $sources = @(Get-ChildItem -LiteralPath "$project\java" -File -Recurse -Filter '*.java' | ForEach-Object { $_.FullName })
     $sources += @(Get-ChildItem -LiteralPath generated -Filter R.java -Recurse -File | ForEach-Object { $_.FullName })
     Invoke-CheckedTool "$Jdk\bin\javac.exe" -encoding UTF-8 --release 17 -classpath $api -d classes @sources
